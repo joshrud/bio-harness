@@ -1,0 +1,4 @@
+id,name,display_id,project_id$,creator_id$,created_at$,review_status
+etr_1,Reporter assay run 1,EXP26001,src_p1,ent_u2,2026-11-03T09:00:00Z,ACCEPTED
+etr_2,Reporter assay run 2,EXP26002,src_p1,ent_u2,2026-11-06T09:00:00Z,ACCEPTED
+etr_3,Reporter assay run 3,EXP26003,src_p1,ent_u2,2026-11-09T09:00:00Z,IN_PROGRESS

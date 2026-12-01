@@ -1,0 +1,43 @@
+#!/usr/bin/env sh
+# One-command setup for bio-harness on macOS / Linux (Windows: use WSL).
+#
+#   Try the demo:
+#     curl -LsSf https://raw.githubusercontent.com/joshrud/bio-harness/main/scripts/install.sh | sh -s -- --demo
+#   Set up the folder you're in (uses ./data, or pass --data PATH):
+#     curl -LsSf https://raw.githubusercontent.com/joshrud/bio-harness/main/scripts/install.sh | sh
+#
+# What it does: installs uv (Python package manager) if missing, installs the
+# `bioharness` command, installs opencode if missing, then runs
+# `bioharness demo` or `bioharness init` with any extra arguments you pass.
+# Set BIOHARNESS_SOURCE to install from a branch or local checkout.
+set -eu
+
+SOURCE="${BIOHARNESS_SOURCE:-git+https://github.com/joshrud/bio-harness}"
+MODE="init"
+if [ "${1:-}" = "--demo" ]; then MODE="demo"; shift; fi
+
+say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
+
+if ! command -v uv >/dev/null 2>&1; then
+  say "Installing uv (https://docs.astral.sh/uv/)"
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  PATH="$HOME/.local/bin:$PATH"; export PATH
+fi
+
+say "Installing bio-harness from $SOURCE"
+uv tool install --force --python ">=3.11" "$SOURCE"
+PATH="$(uv tool dir --bin):$PATH"; export PATH
+
+if ! command -v opencode >/dev/null 2>&1; then
+  if [ "${BIOHARNESS_SKIP_OPENCODE:-}" = "1" ]; then
+    say "Skipping opencode install (BIOHARNESS_SKIP_OPENCODE=1)"
+  else
+    say "Installing opencode (https://opencode.ai)"
+    curl -fsSL https://opencode.ai/install | bash
+  fi
+fi
+
+say "Running: bioharness $MODE $*"
+bioharness "$MODE" "$@"
+
+say "Done. If 'bioharness' isn't found in a new terminal, run: uv tool update-shell"
