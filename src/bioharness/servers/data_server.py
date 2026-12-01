@@ -30,6 +30,7 @@ def build(app: App) -> MCPServer:
             lines = [f"Project: {app.config.project}", "", "Tables (query with these exact names):"]
             lines += [f"- {r['name']}  ({r['kind'].lower()})" for r in rows] or ["(none)"]
             notes = [a.note for a in eng.attached.values() if a.note]
+            notes += [n for a in eng.attached.values() for n in (a.notes or [])][:60]
             if notes:
                 lines += ["", "Notes:"] + [f"- {n}" for n in notes]
             if eng.errors:

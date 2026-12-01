@@ -90,6 +90,9 @@ class DataEngine:
         self.attached: dict[str, Attached] = {}
         self.errors: dict[str, str] = {}
         self.connectors = {s.name: connector_for(s) for s in config.sources}
+        self.cache_dir = Path(config.root) / ".bioharness" / "cache"
+        for c in self.connectors.values():
+            c.cache_dir = self.cache_dir
         self._lock = threading.Lock()
         self._seen_runs: set[str] = set()
         for name, conn in self.connectors.items():
@@ -113,6 +116,8 @@ class DataEngine:
             dirs = [str(d) for d in self.config.allowed_dirs]
             if self._results_dir.exists():
                 dirs.append(str(self._results_dir.resolve()))
+            if self.cache_dir.exists():
+                dirs.append(str(self.cache_dir.resolve()))
             if dirs:
                 self.con.execute(f"SET allowed_directories=[{', '.join(_q(d) for d in dirs)}]")
             self.con.execute("SET enable_external_access=false")
@@ -309,7 +314,16 @@ class DataEngine:
     def _column_doc(self, row: dict[str, Any], col: str) -> str:
         cols = self._table_doc(row).get("columns", {}) or {}
         v = cols.get(col, "")
+        if not v:
+            v = self.file_labels().get(row["table"], {}).get(col, "")
         return v if isinstance(v, str) else json.dumps(v)
+
+    def file_labels(self) -> dict[str, dict[str, str]]:
+        """Column labels that came with the files (SAS/SPSS labels, FCS markers, VCF headers)."""
+        out: dict[str, dict[str, str]] = {}
+        for a in self.attached.values():
+            out.update(a.labels or {})
+        return out
 
     def profile(self, table: str, column: str, bins: int = 10) -> dict[str, Any]:
         row = self._resolve(table)

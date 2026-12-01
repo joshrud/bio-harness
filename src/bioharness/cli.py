@@ -49,7 +49,11 @@ def _guess_sources(project: Path, data_args: list[str]) -> list[dict[str, Any]]:
         if (project / "data").is_dir():
             cands.append(project / "data")
         # top-level files too (JSON is left out: too many config files are JSON)
-        cands += sorted(p for p in project.iterdir() if p.is_file() and p.suffix.lower() in DATA_SUFFIXES)
+        from .data.readers import suffixes
+
+        known = DATA_SUFFIXES | set(suffixes())
+        cands += sorted(p for p in project.iterdir() if p.is_file() and (
+            p.suffix.lower() in known or any(p.name.lower().endswith(x) for x in known)))
     used = set()
     for c in cands:
         c = c if c.is_absolute() else (project / c)
@@ -72,6 +76,13 @@ def _guess_sources(project: Path, data_args: list[str]) -> list[dict[str, Any]]:
     return sources
 
 
+def _draft_col(c: dict[str, Any]) -> str:
+    ex = f"e.g. {', '.join(c['examples'])}" if c["examples"] else ""
+    if c.get("description"):  # a label that came with the file (SAS/SPSS label, FCS marker, VCF header)
+        return f"{c['description']} ({ex})" if ex else c["description"]
+    return ex
+
+
 def _draft_dictionary(cfg_path: Path) -> dict[str, Any]:
     """Introspect the connected tables and draft an (empty) data dictionary to fill in."""
     from .data.engine import DataEngine
@@ -86,9 +97,7 @@ def _draft_dictionary(cfg_path: Path) -> dict[str, Any]:
             continue
         tables[t["name"]] = {
             "description": "",
-            "columns": {
-                c["column"]: (f"e.g. {', '.join(c['examples'])}" if c["examples"] else "") for c in d["columns"]
-            },
+            "columns": {c["column"]: _draft_col(c) for c in d["columns"]},
         }
     for name, err in eng.errors.items():
         _say(f"  ! source '{name}' could not be opened: {err}")
