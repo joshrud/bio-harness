@@ -13,6 +13,7 @@ dependencies = [
     "scipy>=1.11",
     "matplotlib>=3.8",
     "seaborn>=0.13",
+    "statsmodels>=0.14",  # the plot sandbox allows it (multiple testing, lowess, models)
     "pyyaml>=6",
     "pyarrow>=15",
 ]

@@ -22,9 +22,10 @@ DATA_SUFFIXES = {".csv", ".tsv", ".parquet", ".duckdb", ".ddb", ".sqlite", ".sql
 # --------------------------------------------------------------------- helpers
 def _exe() -> list[str]:
     """How MCP clients should launch bio-harness."""
-    found = shutil.which("bioharness")
-    if found and "/archive-v" not in found and "/.cache/" not in found:  # not a throwaway uvx env
-        return [found]
+    # On PATH, or the script running right now (e.g. .venv/bin/bioharness called by path)
+    for found in (shutil.which("bioharness"), sys.argv[0] if Path(sys.argv[0]).name == "bioharness" else None):
+        if found and "/archive-v" not in found and "/.cache/" not in found:  # not a throwaway uvx env
+            return [str(Path(found).resolve())]
     return ["uvx", "--from", "git+https://github.com/joshrud/bio-harness", "bioharness"]
 
 
@@ -313,6 +314,10 @@ DEMO_EXAMPLES = [
 
 
 def cmd_demo(a: argparse.Namespace) -> int:
+    if a.dir is None:
+        a.dir = "pasilla-demo" if a.dataset == "pasilla" else "bioharness-demo"
+    if a.dataset == "pasilla":
+        return cmd_demo_pasilla(a)
     project = Path(a.dir).expanduser().resolve()
     data = project / "data"
     data.mkdir(parents=True, exist_ok=True)
@@ -335,6 +340,27 @@ def cmd_demo(a: argparse.Namespace) -> int:
     _say('  "Volcano plot of the drug A results, label the top 10 genes"')
     _say('  "PCA of all samples coloured by treatment, shaped by batch"')
     _say('  "Compare reporter signal across plasmids with and without LPS" (Benchling mock)')
+    _next_steps(project, a.client)
+    return 0
+
+
+def cmd_demo_pasilla(a: argparse.Namespace) -> int:
+    from .examples import PASILLA_DICTIONARY, PASILLA_EXAMPLES, write_pasilla
+
+    project = Path(a.dir).expanduser().resolve()
+    _say(f"Creating the pasilla RNA-seq example project in {project}")
+    write_pasilla(project / "data")
+    _say("  + real counts, sample sheet and DESeq2 results in data/ (Brooks et al. 2011, see NOTICE in the package)")
+    sources = [{"name": "data", "path": "data", "options": {"prefix": False}}]
+    extra = {"dictionary": PASILLA_DICTIONARY, "examples": PASILLA_EXAMPLES}
+    cfg = write_harness_yaml(project, sources, "pasilla-rnaseq", True, extra)
+    _install_clients(project, cfg, a)
+    _say("")
+    _say("Try asking:")
+    _say('  "Is pasilla knocked down in the treated samples? Show me a plot."')
+    _say('  "Volcano plot of treated vs untreated, label the top 10 genes"')
+    _say('  "PCA of all samples coloured by condition, shaped by library type"')
+    _say('  "Heatmap of the 40 most variable genes with a bar for condition"')
     _next_steps(project, a.client)
     return 0
 
@@ -434,7 +460,10 @@ def main(argv: list[str] | None = None) -> int:
     sp.set_defaults(func=cmd_init)
 
     sp = sub.add_parser("demo", help="create a demo project with example data and a mock Benchling warehouse")
-    sp.add_argument("dir", nargs="?", default="bioharness-demo")
+    sp.add_argument("dir", nargs="?", default=None)
+    sp.add_argument("--dataset", choices=["synthetic", "pasilla"], default="synthetic",
+                    help="synthetic: simulated inflammation study + Benchling mock (default); "
+                         "pasilla: real fly RNA-seq knockdown (Brooks et al. 2011)")
     client_arg(sp)
     sp.set_defaults(func=cmd_demo)
 
