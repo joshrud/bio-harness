@@ -89,18 +89,45 @@ def apply_style(style):
     return style.get("palette") or OKABE_ITO
 
 
+FONT_PROBE = "Aa0-.,()%\u2212\u00b1\u03bc\u03c1"  # includes the minus sign, ±, μ, ρ used in labels
+
+
+def _font_ok(path):
+    """Some system fonts (e.g. macOS Helvetica.ttc) are found but fail to render in matplotlib,
+    often only at small sizes. Lay out a test string at several sizes the way the Agg renderer does."""
+    from matplotlib.backends.backend_agg import get_hinting_flag
+    from matplotlib.font_manager import get_font
+
+    try:
+        font = get_font(path)
+        for size in (3, 4, 5, 6, 7, 9, 12, 16):
+            for dpi in (72, 100, 300):
+                font.set_size(size, dpi)
+                font.set_text(FONT_PROBE, 0.0, flags=get_hinting_flag())
+        return True
+    except Exception:
+        return False
+
+
 def _check_font():
     from matplotlib import font_manager
 
     logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
-    fam = plt.rcParams["font.family"]
-    path = font_manager.findfont(font_manager.FontProperties(family=fam), fallback_to_default=True)
-    used = font_manager.FontProperties(fname=path).get_name()
-    STYLE_STATE["font_used"] = used
     wanted = STYLE_STATE.get("font_family")
+    names = list(plt.rcParams["font.sans-serif"])
+    while True:
+        path = font_manager.findfont(font_manager.FontProperties(family=plt.rcParams["font.family"]),
+                                     fallback_to_default=True)
+        used = font_manager.FontProperties(fname=path).get_name()
+        if _font_ok(path) or used not in names:
+            break
+        names = [n for n in names if n != used]  # skip a font matplotlib can't render and try the next one
+        STYLE_STATE["warnings"].append(f"font {used!r} is installed but matplotlib can't render it; skipped")
+        plt.rcParams["font.sans-serif"] = names
+    STYLE_STATE["font_used"] = used
     if wanted and used not in wanted:
         STYLE_STATE["warnings"].append(
-            f"font {wanted[0]!r} is not installed here; text uses {used!r}. Install it or choose another font_family."
+            f"font {wanted[0]!r} is not available here; text uses {used!r}. Install it or choose another font_family."
         )
 
 
@@ -244,10 +271,12 @@ def panel_label(fig, ax, top=None):
              fontweight=s.get("panel_label_weight", "bold"), va="bottom", ha="left")
 
 
-def label_points(ax, xs, ys, texts, fontsize="x-small", max_shift_pt=60):
+def label_points(ax, xs, ys, texts, fontsize=None, max_shift_pt=60):
     """Label points, nudging labels apart so they don't overlap each other or the legend."""
     from matplotlib.transforms import Bbox
 
+    if fontsize is None:  # a bit smaller than the text, but never below 5 pt (journal minimum)
+        fontsize = max(5.0, round(plt.rcParams["font.size"] * 0.7, 1))
     anns = [ax.annotate(str(t), (x, y), xytext=(3, 3), textcoords="offset points", fontsize=fontsize,
                         arrowprops=dict(arrowstyle="-", lw=0.4, color="0.5", shrinkA=0, shrinkB=2))
             for x, y, t in zip(xs, ys, texts)]
