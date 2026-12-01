@@ -1,0 +1,477 @@
+"""Command line: ``bioharness init | demo | serve | check | runs | rerun | mcp-config``."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from . import __version__
+from .config import CONFIG_NAME, ConfigError, load_config
+
+SERVERS = ("data", "plot", "provenance")
+DATA_SUFFIXES = {".csv", ".tsv", ".parquet", ".duckdb", ".ddb", ".sqlite", ".sqlite3", ".db"}
+
+
+# --------------------------------------------------------------------- helpers
+def _exe() -> list[str]:
+    """How MCP clients should launch bio-harness."""
+    found = shutil.which("bioharness")
+    if found and "/archive-v" not in found and "/.cache/" not in found:  # not a throwaway uvx env
+        return [found]
+    return ["uvx", "--from", "git+https://github.com/joshrud/bio-harness", "bioharness"]
+
+
+def _server_cmd(name: str, cfg: Path) -> list[str]:
+    return [*_exe(), "serve", name, "--config", str(cfg)]
+
+
+def _demo_root():
+    return resources.files("bioharness") / "demo"
+
+
+def _say(msg: str = "") -> None:
+    print(msg, file=sys.stderr)
+
+
+# ----------------------------------------------------------------- harness.yaml
+def _guess_sources(project: Path, data_args: list[str]) -> list[dict[str, Any]]:
+    sources: list[dict[str, Any]] = []
+    cands: list[Path] = [Path(d).expanduser() for d in data_args]
+    if not cands:
+        if (project / "data").is_dir():
+            cands.append(project / "data")
+        # top-level files too (JSON is left out: too many config files are JSON)
+        cands += sorted(p for p in project.iterdir() if p.is_file() and p.suffix.lower() in DATA_SUFFIXES)
+    used = set()
+    for c in cands:
+        c = c if c.is_absolute() else (project / c)
+        if not c.exists():
+            raise ConfigError(f"Data path not found: {c}")
+        from .data.sources import view_name
+
+        name = view_name(c) if c.is_file() else ("data" if c.name == "data" else view_name(c))
+        while name in used:
+            name += "_2"
+        used.add(name)
+        try:
+            rel = c.resolve().relative_to(project.resolve())
+        except ValueError:
+            rel = c.resolve()
+        src: dict[str, Any] = {"name": name, "path": str(rel)}
+        if c.is_dir():
+            src["options"] = {"prefix": False}
+        sources.append(src)
+    return sources
+
+
+def _draft_dictionary(cfg_path: Path) -> dict[str, Any]:
+    """Introspect the connected tables and draft an (empty) data dictionary to fill in."""
+    from .data.engine import DataEngine
+
+    cfg = load_config(cfg_path)
+    eng = DataEngine(cfg)
+    tables: dict[str, Any] = {}
+    for t in eng.tables():
+        try:
+            d = eng.describe(t["name"], example_values=3)
+        except Exception:
+            continue
+        tables[t["name"]] = {
+            "description": "",
+            "columns": {
+                c["column"]: (f"e.g. {', '.join(c['examples'])}" if c["examples"] else "") for c in d["columns"]
+            },
+        }
+    for name, err in eng.errors.items():
+        _say(f"  ! source '{name}' could not be opened: {err}")
+    return {"tables": tables}
+
+
+HEADER = """# bio-harness project config. Docs: https://github.com/joshrud/bio-harness/blob/main/docs/harness-yaml.md
+#
+# sources:      where your data lives (files, folders, DuckDB/SQLite/Postgres/MySQL, Benchling warehouse)
+# dictionary:   plain-English descriptions the assistant reads before writing SQL. Fill these in:
+#               units, what codes mean, which column is "the" treatment, known caveats.
+# examples:     question -> SQL pairs that show the assistant how your data is usually queried.
+# mask_columns: columns whose values are never shown to the model (e.g. names, MRNs).
+"""
+
+
+def write_harness_yaml(project: Path, sources: list[dict[str, Any]], name: str | None, force: bool,
+                       extra: dict[str, Any] | None = None) -> Path:
+    cfg_path = project / CONFIG_NAME
+    if cfg_path.exists() and not force:
+        _say(f"  = keeping existing {cfg_path.name} (use --force to overwrite)")
+        return cfg_path
+    body: dict[str, Any] = {"project": name or project.name, "sources": sources}
+    body.update(extra or {})
+    body.setdefault("mask_columns", [])
+    body.setdefault("limits", {"max_rows_returned": 200, "query_timeout_s": 30, "plot_timeout_s": 120})
+    body.setdefault("style", {"context": "paper", "font_scale": 1.2, "dpi": 300})
+    cfg_path.write_text(HEADER + yaml.safe_dump(body, sort_keys=False, allow_unicode=True))
+    if "dictionary" not in body:
+        try:
+            body["dictionary"] = _draft_dictionary(cfg_path)
+            body.setdefault("examples", [{"question": "", "sql": ""}])
+            cfg_path.write_text(HEADER + yaml.safe_dump(body, sort_keys=False, allow_unicode=True))
+        except Exception as e:  # never block setup on introspection
+            _say(f"  ! could not draft the data dictionary: {e}")
+    _say(f"  + wrote {cfg_path}")
+    return cfg_path
+
+
+# --------------------------------------------------------------- client configs
+def opencode_config(cfg_path: Path, benchling_tenant: str | None = None) -> dict[str, Any]:
+    servers: dict[str, Any] = {
+        f"bioharness-{s}": {"type": "local", "command": _server_cmd(s, cfg_path), "codemode": False}
+        for s in SERVERS
+    }
+    if benchling_tenant:
+        servers["benchling"] = {
+            "type": "remote",
+            "url": f"https://{benchling_tenant}.mcp.benchling.com/mcp",
+        }
+    return {
+        "$schema": "https://opencode.ai/config.json",
+        "default_agent": "bio-analyst",
+        "mcp": {"servers": servers},
+    }
+
+
+def mcp_servers_json(cfg_path: Path) -> dict[str, Any]:
+    """The ``mcpServers`` block used by Claude Desktop, Claude Code (.mcp.json), Cursor and others."""
+    out = {}
+    for s in SERVERS:
+        cmd = _server_cmd(s, cfg_path)
+        out[f"bioharness-{s}"] = {"command": cmd[0], "args": cmd[1:]}
+    return {"mcpServers": out}
+
+
+def _merge_json(path: Path, new: dict[str, Any], force: bool) -> None:
+    if path.exists():
+        try:
+            old = json.loads(path.read_text())
+        except json.JSONDecodeError:
+            if not force:
+                _say(f"  ! {path.name} exists but isn't plain JSON (comments?). Add these servers by hand:")
+                print(json.dumps(new, indent=2))
+                return
+            old = {}
+        merged = _deep_merge(old, new)
+    else:
+        merged = new
+    path.write_text(json.dumps(merged, indent=2) + "\n")
+    _say(f"  + wrote {path}")
+
+
+def _deep_merge(a: dict, b: dict) -> dict:
+    out = dict(a)
+    for k, v in b.items():
+        out[k] = _deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def install_opencode(project: Path, cfg_path: Path, benchling_tenant: str | None, force: bool) -> None:
+    _merge_json(project / "opencode.json", opencode_config(cfg_path, benchling_tenant), force)
+    agents = project / ".opencode" / "agents"
+    agents.mkdir(parents=True, exist_ok=True)
+    dest = agents / "bio-analyst.md"
+    if dest.exists() and not force:
+        _say(f"  = keeping existing {dest.relative_to(project)}")
+    else:
+        src = resources.files("bioharness") / "integrations" / "opencode" / "bio-analyst.md"
+        dest.write_text(src.read_text())
+        _say(f"  + wrote {dest.relative_to(project)}")
+
+
+def install_claude_code(project: Path, cfg_path: Path, force: bool) -> None:
+    _merge_json(project / ".mcp.json", mcp_servers_json(cfg_path), force)
+
+
+# --------------------------------------------------------------------- commands
+def cmd_init(a: argparse.Namespace) -> int:
+    project = Path(a.dir).expanduser().resolve()
+    project.mkdir(parents=True, exist_ok=True)
+    _say(f"Setting up bio-harness in {project}")
+    sources = _guess_sources(project, a.data or [])
+    if a.benchling_dsn_env:
+        sources.append({"name": "benchling", "type": "benchling", "dsn": f"env:{a.benchling_dsn_env}"})
+    if not sources:
+        _say("  ! no data found. Put files in ./data, or pass --data PATH (repeatable). Writing an empty config.")
+    cfg_path = write_harness_yaml(project, sources, a.name, a.force)
+    _install_clients(project, cfg_path, a)
+    _next_steps(project, a.client)
+    return 0
+
+
+def _install_clients(project: Path, cfg_path: Path, a: argparse.Namespace) -> None:
+    clients = {"opencode", "claude-code"} if a.client == "all" else {a.client}
+    if "opencode" in clients:
+        install_opencode(project, cfg_path, a.benchling_tenant, a.force)
+    if "claude-code" in clients:
+        install_claude_code(project, cfg_path, a.force)
+
+
+def _next_steps(project: Path, client: str) -> None:
+    _say("")
+    _say("Next:")
+    _say(f"  cd {project}")
+    _say("  bioharness check            # confirm your tables are visible")
+    if client in ("opencode", "all"):
+        _say("  opencode                    # the bio-analyst agent is the default; ask for a figure")
+    if client in ("claude-code", "all"):
+        _say("  claude                      # .mcp.json registers the bio-harness servers")
+    _say("Edit harness.yaml to describe your columns; the assistant reads it before writing SQL.")
+
+
+def build_benchling_mock(dest: Path) -> Path:
+    """Load the Benchling-shaped CSVs into a DuckDB file with schema ``public``."""
+    import duckdb
+
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        dest.unlink()
+    con = duckdb.connect(str(dest))
+    con.execute("CREATE SCHEMA public")
+    src = _demo_root() / "benchling"
+    for f in sorted(src.iterdir(), key=lambda p: p.name):
+        if not f.name.endswith(".csv"):
+            continue
+        with resources.as_file(f) as fp:
+            table = f.name[:-4].replace('"', "")
+            con.execute(f'CREATE TABLE public."{table}" AS SELECT * FROM read_csv_auto(?)', [str(fp)])
+    con.close()
+    return dest
+
+
+DEMO_DICTIONARY = {
+    "tables": {
+        "samples": {
+            "description": "One row per sample in the inflammation experiment (primary macrophages, 3 treatments x 2 timepoints x 6 replicates). Simulated data.",
+            "columns": {
+                "sample_id": "Sample identifier, joins to expression.sample_id",
+                "treatment": "vehicle (control), drug_a (pro-inflammatory), drug_b (anti-inflammatory)",
+                "dose_um": "Drug dose in micromolar (0 for vehicle)",
+                "timepoint_h": "Hours after treatment: 6 or 24",
+                "replicate": "Biological replicate 1-6",
+                "sex": "Donor sex, F/M",
+                "batch": "Processing batch B1/B2 (small batch effect on expression)",
+                "donor_name": "Identifying; masked",
+                "viability_pct": "Cell viability (%) at harvest; one value missing (S29)",
+            },
+        },
+        "expression": {
+            "description": "RNA-seq expression, long format: one row per sample x gene.",
+            "columns": {"sample_id": "Joins to samples.sample_id", "gene": "HGNC gene symbol", "log2_cpm": "log2 counts per million, normalised"},
+        },
+        "de_results": {
+            "description": "Differential expression, drug_a vs vehicle at 24 h (genome-wide).",
+            "columns": {
+                "log2_fold_change": "log2(drug_a / vehicle)",
+                "pvalue": "Wald test p-value",
+                "padj": "Benjamini-Hochberg adjusted p-value; use this for significance",
+                "base_mean": "Mean normalised count across samples",
+            },
+        },
+        "dose_response": {
+            "description": "Cell viability after 72 h across a 9-point dilution series, triplicates.",
+            "columns": {"concentration_um": "Concentration in micromolar (log-spaced)", "viability_pct": "% of vehicle"},
+        },
+        "benchling.public.luciferase_reporter_assay": {
+            "description": "Benchling results schema (mock): NF-kB pathway luciferase reporter readings per plasmid, stimulus and replicate. Excludes archived rows; the $raw table has them.",
+            "columns": {
+                "plasmid": "Links to benchling.public.plasmid.id",
+                "entry_id$": "Notebook entry the result was recorded in (benchling.public.entry.id)",
+                "stimulus": "unstimulated or LPS",
+                "luminescence_rlu": "Relative light units",
+            },
+        },
+        "benchling.public.plasmid": {
+            "description": "Benchling registry entity schema (mock): reporter plasmids.",
+            "columns": {"insert_gene": "Promoter driving luciferase (none = empty vector control)", "file_registry_id$": "Registry ID, e.g. PLS001"},
+        },
+    }
+}
+
+DEMO_EXAMPLES = [
+    {
+        "question": "IL6 expression by treatment at 24 h",
+        "sql": "SELECT s.sample_id, s.treatment, e.log2_cpm FROM expression e JOIN samples s USING (sample_id) WHERE e.gene = 'IL6' AND s.timepoint_h = 24",
+    },
+    {
+        "question": "Reporter signal by plasmid insert and stimulus (Benchling)",
+        "sql": 'SELECT p.insert_gene, r.stimulus, r.luminescence_rlu FROM benchling.public.luciferase_reporter_assay r JOIN benchling.public.plasmid p ON r.plasmid = p.id',
+    },
+]
+
+
+def cmd_demo(a: argparse.Namespace) -> int:
+    project = Path(a.dir).expanduser().resolve()
+    data = project / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    _say(f"Creating the bio-harness demo project in {project}")
+    for f in (_demo_root() / "data").iterdir():
+        if f.name.endswith(".csv"):
+            (data / f.name).write_text(f.read_text())
+    mock = build_benchling_mock(project / "benchling_mock" / "warehouse.duckdb")
+    _say(f"  + demo data in {data} and a mock Benchling warehouse at {mock.relative_to(project)}")
+    sources = [
+        {"name": "data", "path": "data", "options": {"prefix": False}},
+        {"name": "benchling", "type": "benchling", "path": "benchling_mock/warehouse.duckdb"},
+    ]
+    extra = {"dictionary": DEMO_DICTIONARY, "examples": DEMO_EXAMPLES, "mask_columns": ["donor_name"]}
+    cfg = write_harness_yaml(project, sources, "bioharness-demo", True, extra)
+    _install_clients(project, cfg, a)
+    _say("")
+    _say("Try asking:")
+    _say('  "Make a boxplot of IL6 expression by treatment at 24 hours"')
+    _say('  "Volcano plot of the drug A results, label the top 10 genes"')
+    _say('  "PCA of all samples coloured by treatment, shaped by batch"')
+    _say('  "Compare reporter signal across plasmids with and without LPS" (Benchling mock)')
+    _next_steps(project, a.client)
+    return 0
+
+
+def cmd_serve(a: argparse.Namespace) -> int:
+    from .servers.common import App
+
+    app = App(a.config)
+    if a.server == "data":
+        from .servers.data_server import build
+    elif a.server == "plot":
+        from .servers.plot_server import build
+    else:
+        from .servers.provenance_server import build
+    server = build(app)
+    if a.transport == "stdio":
+        server.run("stdio")
+    else:
+        server.run("streamable-http", host=a.host, port=a.port)
+    return 0
+
+
+def cmd_check(a: argparse.Namespace) -> int:
+    from .data.engine import DataEngine
+
+    cfg = load_config(a.config)
+    print(f"Config:  {cfg.path}")
+    print(f"Project: {cfg.project}")
+    eng = DataEngine(cfg)
+    tables = eng.tables()
+    print(f"Tables ({len(tables)}):")
+    for t in tables:
+        try:
+            n = eng.con.execute(f"SELECT count(*) FROM {eng._from(t)}").fetchone()[0]
+            print(f"  {t['name']:<55} {n:>10,} rows")
+        except Exception as e:
+            print(f"  {t['name']:<55} error: {e}")
+    for k, v in eng.errors.items():
+        print(f"  ! source {k}: {v}")
+    from .plot.sandbox import _unshare_available
+
+    print("Plot sandbox network isolation:", "network namespace" if _unshare_available() else "in-process socket guard")
+    return 1 if eng.errors else 0
+
+
+def cmd_runs(a: argparse.Namespace) -> int:
+    from .provenance.store import ProvenanceStore
+
+    cfg = load_config(a.config)
+    for r in ProvenanceStore(cfg.runs_dir).list_runs(limit=a.limit):
+        print(f"{r['run_id']}  {r['status']:<6}  {r.get('template') or 'custom':<9}  {r.get('request') or r.get('title') or ''}")
+    return 0
+
+
+def cmd_rerun(a: argparse.Namespace) -> int:
+    from .provenance.store import ProvenanceStore
+
+    cfg = load_config(a.config)
+    store = ProvenanceStore(cfg.runs_dir)
+    out = store.verify_run(a.run_id)
+    if a.requery:
+        from .data.engine import DataEngine
+        from .plot.service import requery
+
+        out["requery"] = requery(cfg, DataEngine(cfg), store, a.run_id)
+    print(json.dumps(out, indent=2))
+    return 0 if out["rerun_ok"] else 1
+
+
+def cmd_mcp_config(a: argparse.Namespace) -> int:
+    cfg = load_config(a.config)
+    if a.client == "opencode":
+        print(json.dumps(opencode_config(cfg.path), indent=2))
+    else:
+        print(json.dumps(mcp_servers_json(cfg.path), indent=2))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="bioharness", description=__doc__)
+    p.add_argument("--version", action="version", version=f"bioharness {__version__}")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def client_arg(sp):
+        sp.add_argument("--client", choices=["opencode", "claude-code", "all", "none"], default="opencode",
+                        help="which MCP client config to write (default: opencode)")
+        sp.add_argument("--benchling-tenant", help="also register Benchling's hosted MCP server for <tenant>.benchling.com")
+        sp.add_argument("--force", action="store_true", help="overwrite existing files")
+
+    sp = sub.add_parser("init", help="set up bio-harness in a project folder")
+    sp.add_argument("dir", nargs="?", default=".")
+    sp.add_argument("--data", action="append", help="file, folder or database to connect (repeatable; default ./data)")
+    sp.add_argument("--name", help="project name")
+    sp.add_argument("--benchling-dsn-env", metavar="VAR",
+                    help="connect the Benchling data warehouse using the DSN in environment variable VAR")
+    client_arg(sp)
+    sp.set_defaults(func=cmd_init)
+
+    sp = sub.add_parser("demo", help="create a demo project with example data and a mock Benchling warehouse")
+    sp.add_argument("dir", nargs="?", default="bioharness-demo")
+    client_arg(sp)
+    sp.set_defaults(func=cmd_demo)
+
+    sp = sub.add_parser("serve", help="run one MCP server (used by MCP clients)")
+    sp.add_argument("server", choices=SERVERS)
+    sp.add_argument("--config", help=f"path to {CONFIG_NAME} (default: search upward from cwd)")
+    sp.add_argument("--transport", choices=["stdio", "http"], default="stdio")
+    sp.add_argument("--host", default="127.0.0.1")
+    sp.add_argument("--port", type=int, default=8765)
+    sp.set_defaults(func=cmd_serve)
+
+    for name, fn, hlp in [("check", cmd_check, "validate config and list visible tables"),
+                          ("runs", cmd_runs, "list recent figure runs")]:
+        sp = sub.add_parser(name, help=hlp)
+        sp.add_argument("--config")
+        if name == "runs":
+            sp.add_argument("--limit", type=int, default=20)
+        sp.set_defaults(func=fn)
+
+    sp = sub.add_parser("rerun", help="re-run a figure from its run folder and compare outputs")
+    sp.add_argument("run_id")
+    sp.add_argument("--requery", action="store_true", help="also re-run its SQL to detect data changes")
+    sp.add_argument("--config")
+    sp.set_defaults(func=cmd_rerun)
+
+    sp = sub.add_parser("mcp-config", help="print MCP server config for a client")
+    sp.add_argument("client", choices=["opencode", "claude-desktop", "claude-code", "cursor"])
+    sp.add_argument("--config")
+    sp.set_defaults(func=cmd_mcp_config)
+
+    a = p.parse_args(argv)
+    try:
+        return a.func(a) or 0
+    except ConfigError as e:
+        _say(f"bioharness: {e}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

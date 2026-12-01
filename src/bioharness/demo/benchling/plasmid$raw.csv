@@ -1,0 +1,7 @@
+id,name,file_registry_id$,insert_gene,backbone,project_id$,creator_id$,created_at$,archived$
+seq_0001,pRep-IL6-1,PLS001,IL6,pGL4,src_p1,ent_u1,2026-10-01T10:00:00Z,False
+seq_0002,pRep-IL6-2,PLS002,IL6,pGL4,src_p1,ent_u1,2026-10-02T10:00:00Z,False
+seq_0003,pRep-CXCL8-3,PLS003,CXCL8,pGL4,src_p1,ent_u1,2026-10-03T10:00:00Z,False
+seq_0004,pRep-TNF-4,PLS004,TNF,pGL4,src_p1,ent_u1,2026-10-04T10:00:00Z,False
+seq_0005,pRep-NFKBIA-5,PLS005,NFKBIA,pGL4,src_p1,ent_u1,2026-10-05T10:00:00Z,False
+seq_0006,pRep-none-6,PLS006,none,pGL4,src_p1,ent_u1,2026-10-06T10:00:00Z,False
