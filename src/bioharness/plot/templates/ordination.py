@@ -53,7 +53,4 @@ def plot(df, p, palette):
     if g:
         place_legend(ax, title=g)
     summary["n"] = int(len(df))
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

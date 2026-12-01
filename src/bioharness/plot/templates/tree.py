@@ -68,7 +68,4 @@ def plot(df, p, palette):
         ax.spines[s].set_visible(False)
     ax.set_xlabel(p.get("xlabel") or "Branch length")
     summary["tips"] = len(tips)
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

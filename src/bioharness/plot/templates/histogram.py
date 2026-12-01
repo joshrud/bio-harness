@@ -45,7 +45,4 @@ def plot(df, p, palette):
     if hue and ax.get_legend() is not None:
         place_legend(ax, title=hue)
     ax.set_xlabel(p.get("xlabel") or x)
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

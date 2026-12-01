@@ -68,7 +68,4 @@ def plot(df, p, palette):
     place_legend(ax, default="right")
     summary["fits"] = fits
     summary["n_per_group"] = {str(lv): int(((df[g] == lv) if g else df[d].notna()).sum()) for lv in levels}
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

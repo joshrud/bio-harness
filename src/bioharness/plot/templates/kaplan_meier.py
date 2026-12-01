@@ -89,7 +89,7 @@ def plot(df, p, palette):
     w, h = fig_size(6.5, 5.2 if risk else 4.5)
     fig = plt.figure(figsize=(w, h))
     if risk:
-        gs = fig.add_gridspec(2, 1, height_ratios=[4, 0.5 + 0.28 * len(levels)], hspace=0.08)
+        gs = fig.add_gridspec(2, 1, height_ratios=[4, 0.7 + 0.28 * len(levels)], hspace=0.22)
         ax, axr = fig.add_subplot(gs[0]), fig.add_subplot(gs[1])
     else:
         ax, axr = fig.add_subplot(111), None
@@ -141,7 +141,7 @@ def plot(df, p, palette):
         for s in ("top", "right", "left"):
             axr.spines[s].set_visible(False)
         axr.set_xlabel(p.get("xlabel") or (f"Time ({unit})" if unit else f"Time ({t})"))
-        axr.set_title("Number at risk", fontsize=8, loc="left")
+        axr.set_title("Number at risk", fontsize=8, loc="left", pad=3)
     else:
         ax.set_xlabel(p.get("xlabel") or (f"Time ({unit})" if unit else f"Time ({t})"))
     place_legend(ax, title=None, default="upper right")

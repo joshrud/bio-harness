@@ -28,7 +28,7 @@ def plot(df, p, palette):
     frac = agg.pivot(index=g, columns=f, values="frac").reindex(index=groups, columns=feats).fillna(0)
     if p.get("scale", True):
         mat = (mat - mat.mean()) / mat.std(ddof=0).replace(0, 1)
-    fig, ax = plt.subplots(figsize=fig_size(1.2 + 0.38 * len(feats), 1.0 + 0.32 * len(groups)))
+    fig, ax = plt.subplots(figsize=fig_size(max(4.5, 2.6 + 0.4 * len(feats)), max(3.2, 1.6 + 0.34 * len(groups))))
     xx, yy = np.meshgrid(np.arange(len(feats)), np.arange(len(groups)))
     sc = ax.scatter(xx.ravel(), yy.ravel(), s=(frac.to_numpy().ravel() * 160) + 1, c=mat.to_numpy().ravel(),
                     cmap="RdBu_r" if p.get("scale", True) else "viridis", edgecolors="0.4", linewidths=0.3)
@@ -39,12 +39,10 @@ def plot(df, p, palette):
     ax.set_xlim(-0.6, len(feats) - 0.4)
     ax.set_ylim(-0.6, len(groups) - 0.4)
     ax.invert_yaxis()
-    fig.colorbar(sc, ax=ax, shrink=0.6, label="scaled mean" if p.get("scale", True) else "mean")
+    fig.colorbar(sc, ax=ax, orientation="horizontal", shrink=0.5, pad=0.3 if len(feats) else 0.2, aspect=15,
+                 label="scaled mean" if p.get("scale", True) else "mean")
     for fr in (0.25, 0.5, 1.0):
         ax.scatter([], [], s=fr * 160 + 1, c="0.5", label=f"{int(fr * 100)}%")
     place_legend(ax, title="detected in", default="right")
     summary.update({"features": len(feats), "groups": len(groups)})
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

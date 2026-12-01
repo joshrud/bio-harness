@@ -36,7 +36,7 @@ def plot(df, p, palette):
         grp = df.drop_duplicates(s).set_index(s)[g]
         order = sorted(tab.index, key=lambda k: (str(grp.get(k)), str(k)))
         tab = tab.loc[order]
-    pal = list(palette) + [plt.cm.tab20(i) for i in range(20)]
+    pal = list(palette) + [matplotlib.colors.to_hex(plt.cm.tab20(i)) for i in range(20)]
     cols = colors_for(list(top), pal[: max(len(top), 1)]) + (["0.8"] if "Other" in tab.columns else [])
     fig, ax = plt.subplots(figsize=fig_size(max(4, 0.32 * len(tab) + 3), 4.5))
     bottom = np.zeros(len(tab))
@@ -54,7 +54,4 @@ def plot(df, p, palette):
     ax.set_ylabel(p.get("ylabel") or ("Relative abundance (%)" if p.get("normalize", True) else v))
     place_legend(ax, title=c)
     summary.update({"bars": int(len(tab)), "categories_shown": [str(x) for x in top]})
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

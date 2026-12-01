@@ -61,7 +61,4 @@ def plot(df, p, palette):
     ax.set_ylabel(p.get("ylabel") or "Sensitivity (true positive rate)")
     place_legend(ax, default="lower right")
     summary["auc"] = aucs
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

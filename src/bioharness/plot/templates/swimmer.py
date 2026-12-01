@@ -51,7 +51,4 @@ def plot(df, p, palette):
     uniq = dict(zip(lab, h))
     place_legend(ax, handles=list(uniq.values()), labels=list(uniq.keys()))
     summary["subjects"] = int(len(subj))
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

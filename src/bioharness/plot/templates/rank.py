@@ -28,13 +28,10 @@ def plot(df, p, palette):
     ax.scatter(hi["_r"], hi[v], s=point_area(18), c=color("up", "#D55E00"), lw=0)
     hl = df[df[lab].astype(str).isin([str(x) for x in (p.get("highlight") or [])])]
     ax.scatter(hl["_r"], hl[v], s=point_area(30), facecolors="none", edgecolors="k", lw=1)
-    for _, r in pd.concat([lo, hi, hl]).drop_duplicates(lab).iterrows():
-        ax.annotate(str(r[lab]), (r["_r"], r[v]), fontsize=7, xytext=(4, 0), textcoords="offset points", va="center")
+    lab_df = pd.concat([lo, hi, hl]).drop_duplicates(lab)
+    label_points(ax, lab_df["_r"].to_numpy(), lab_df[v].to_numpy(), lab_df[lab].astype(str).tolist(), fontsize=7)
     ax.axhline(0, color="0.4", lw=0.6)
     ax.set_xlabel(p.get("xlabel") or "Rank")
     ax.set_ylabel(p.get("ylabel") or v)
     summary.update({"n": int(len(df)), "bottom": lo[lab].astype(str).tolist(), "top": hi[lab].astype(str).tolist()[::-1]})
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

@@ -60,8 +60,9 @@ def plot(df, p, palette):
         if len(lead) >= int(p.get("top_n", 10)):
             break
     if p.get("label"):
-        for r in lead:
-            ax.annotate(str(r[p["label"]]), (r["_x"], r["_y"]), fontsize=7, xytext=(2, 3), textcoords="offset points")
+        if lead:
+            label_points(ax, np.array([r["_x"] for r in lead]), np.array([r["_y"] for r in lead]),
+                         [str(r[p["label"]]) for r in lead], fontsize=7)
     summary.update({"variants": int(len(df)), "genomewide_significant": int((df[pv] < gw).sum()),
                     "independent_loci_1mb": len(lead),
                     "lead": [{"chrom": r["_c"], "pos": int(r[pos]), "p": float(r[pv]),
@@ -74,7 +75,4 @@ def plot(df, p, palette):
         summary["lambda_gc"] = round(chi, 3)
     except Exception:
         pass
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

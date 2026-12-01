@@ -26,7 +26,7 @@ def plot(df, p, palette):
     genes = list(freq.index[: int(p.get("top_n", 20))])
     df = df[df[g].isin(genes)]
     kinds = list(df["_a"].value_counts().index)
-    cmap = dict(zip(kinds, colors_for(kinds, list(palette) + [plt.cm.tab10(i) for i in range(10)])))
+    cmap = dict(zip(kinds, colors_for(kinds, list(palette) + [matplotlib.colors.to_hex(plt.cm.tab10(i)) for i in range(10)])))
     first = df.groupby([s, g])["_a"].agg(lambda x: x.value_counts().index[0] if x.nunique() == 1 else "Multi hit")
     if (first == "Multi hit").any():
         cmap["Multi hit"] = "#000000"

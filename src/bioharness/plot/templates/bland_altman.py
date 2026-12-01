@@ -38,7 +38,4 @@ def plot(df, p, palette):
     ax.set_xlabel(p.get("xlabel") or f"Mean of {a} and {b}")
     ax.set_ylabel(p.get("ylabel") or (f"({a} - {b}) / mean, %" if p.get("percent") else f"{a} - {b}"))
     summary.update({"n": int(len(d)), "bias": float(bias), "loa_low": float(bias - 1.96 * sd), "loa_high": float(bias + 1.96 * sd)})
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

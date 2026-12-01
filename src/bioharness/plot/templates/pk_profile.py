@@ -40,13 +40,14 @@ def plot(df, p, palette):
             ax.errorbar(agg[t], agg["mean"], yerr=agg["std"], color=col, marker="o", ms=4, lw=1.6, capsize=2,
                         label=f"{lv} (n={sub[s].nunique() if s else int(agg['count'].max())})")
     if logy:
+        import matplotlib.ticker as mt
+
         ax.set_yscale("log")
+        ax.yaxis.set_major_formatter(mt.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.yaxis.set_minor_formatter(mt.FuncFormatter(lambda v, _: f"{v:g}" if f"{v:g}"[0] in "25" else ""))
     tu, cu = p.get("time_unit"), p.get("conc_unit")
     ax.set_xlabel(p.get("xlabel") or (f"Time ({tu})" if tu else t))
     ax.set_ylabel(p.get("ylabel") or (f"Concentration ({cu})" if cu else c))
     if g:
         place_legend(ax, title=g)
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

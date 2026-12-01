@@ -36,7 +36,7 @@ def plot(df, p, palette):
     elif col:
         levels = ordered(df[col].astype(str))
         cmap = dict(zip(levels, colors_for(levels, palette if len(levels) <= len(palette) else
-                                           [plt.cm.tab20(i % 20) for i in range(len(levels))])))
+                                           [matplotlib.colors.to_hex(plt.cm.tab20(i % 20)) for i in range(len(levels))])))
         for lv in levels:
             d = df[df[col].astype(str) == lv]
             ax.scatter(d[x], d[y], s=s, color=cmap[lv], lw=0, label=f"{lv} ({len(d)})", rasterized=n > 5000)
@@ -62,7 +62,4 @@ def plot(df, p, palette):
     ax.set_xticks([])
     ax.set_yticks([])
     summary["points"] = n
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

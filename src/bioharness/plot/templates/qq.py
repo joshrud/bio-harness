@@ -40,7 +40,4 @@ def plot(df, p, palette):
     else:
         ax.text(0.05, 0.92, f"λ = {lam['all']}", transform=ax.transAxes)
     summary["lambda_gc"] = lam
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

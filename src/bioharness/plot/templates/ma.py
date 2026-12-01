@@ -34,14 +34,10 @@ def plot(df, p, palette):
         ax.set_xscale("log")
     if lab:
         top = df[sig].nsmallest(int(p.get("top_n", 10)), pv)
-        for _, r in top.iterrows():
-            ax.annotate(str(r[lab]), (r[m], r[fc]), fontsize=7, xytext=(3, 2), textcoords="offset points")
+        label_points(ax, top[m].to_numpy(), top[fc].to_numpy(), top[lab].astype(str).tolist(), fontsize=7)
         summary["labelled"] = top[lab].astype(str).tolist()
     ax.set_xlabel(p.get("xlabel") or m)
     ax.set_ylabel(p.get("ylabel") or f"log2 fold change ({fc})")
     place_legend(ax, default="upper right")
     summary.update({"up": int(up.sum()), "down": int(dn.sum()), "total": int(len(df))})
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

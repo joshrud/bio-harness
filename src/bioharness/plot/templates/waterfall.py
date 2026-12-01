@@ -47,7 +47,4 @@ def plot(df, p, palette):
     if pct:
         summary["below_minus30"] = int((df[v] <= -30).sum())
         summary["above_plus20"] = int((df[v] >= 20).sum())
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

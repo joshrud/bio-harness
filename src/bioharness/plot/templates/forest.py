@@ -50,7 +50,14 @@ def plot(df, p, palette):
         ax.plot(df.loc[i, est], yy, "s", color=c, ms=6)
     ax.axvline(ref, color="0.4", lw=0.8, ls="--")
     if logx:
+        import matplotlib.ticker as mt
+
         ax.set_xscale("log")
+        lo_v, hi_v = df[lo].min(), df[hi].max()
+        nice = [t for t in (0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 4, 5, 10, 20, 50, 100) if lo_v / 1.5 <= t <= hi_v * 1.5]
+        ax.xaxis.set_major_locator(mt.FixedLocator(nice or [ref]))
+        ax.xaxis.set_major_formatter(mt.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.xaxis.set_minor_formatter(mt.NullFormatter())
     ax.set_yticks(y)
     ax.set_yticklabels(ylabels)
     for k in header_idx:
@@ -70,12 +77,14 @@ def plot(df, p, palette):
             fontweight="bold", va="bottom")
     fav = p.get("favours")
     if fav and len(fav) == 2:
-        ax.text(0.25, -0.16, f"← {fav[0]}", transform=ax.transAxes, ha="center", fontsize=8)
-        ax.text(0.75, -0.16, f"{fav[1]} →", transform=ax.transAxes, ha="center", fontsize=8)
+        xr = ax.transAxes.inverted().transform(ax.transData.transform((ref, 0)))[0]
+        left = fav[0] if fav[0].lower().startswith("favour") else f"Favours {fav[0]}"
+        right = fav[1] if fav[1].lower().startswith("favour") else f"Favours {fav[1]}"
+        ax.annotate(f"← {left}", xy=(xr, 1.0), xycoords="axes fraction", xytext=(-6, 4),
+                    textcoords="offset points", ha="right", fontsize=8)
+        ax.annotate(f"{right} →", xy=(xr, 1.0), xycoords="axes fraction", xytext=(6, 4),
+                    textcoords="offset points", ha="left", fontsize=8)
     ax.set_xlabel(p.get("xlabel") or est)
     summary["rows"] = len(df)
     summary["reference"] = ref
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

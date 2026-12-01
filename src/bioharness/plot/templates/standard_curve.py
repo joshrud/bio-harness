@@ -64,7 +64,4 @@ def plot(df, p, palette):
     ax.set_xlabel(p.get("xlabel") or (f"Concentration ({unit})" if unit else conc))
     ax.set_ylabel(p.get("ylabel") or sig)
     place_legend(ax, default="lower right")
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)

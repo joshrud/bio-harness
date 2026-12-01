@@ -35,7 +35,4 @@ def plot(df, p, palette):
             ax.scatter([], [], s=v / df[size].max() * 220 + 15, c="0.5", label=str(int(v)))
         place_legend(ax, title=size)
     summary["sets"] = df[term].astype(str).tolist()[::-1]
-    if p.get("title"):
-        ax.set_title(p["title"])
-    fig.tight_layout()
-    return fig, summary
+    return finish(fig, ax, {"title": p.get("title")}, summary)
