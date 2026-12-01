@@ -36,7 +36,7 @@ def test_init_on_user_folder(tmp_path):
     assert agent.startswith("---") and "mode: primary" in agent
 
     mcpjson = json.loads((tmp_path / ".mcp.json").read_text())
-    assert set(mcpjson["mcpServers"]) == {"bioharness-data", "bioharness-plot", "bioharness-provenance"}
+    assert set(mcpjson["mcpServers"]) == {"bioharness-data", "bioharness-plot", "bioharness-stats", "bioharness-provenance"}
 
     assert main(["check", "--config", str(tmp_path / "harness.yaml")]) == 0
 
