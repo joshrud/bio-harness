@@ -82,3 +82,43 @@ def save(fig, fmt):
 def emit_summary(summary):
     print("BIOHARNESS_SUMMARY " + json.dumps(summary, default=str))
     sys.stdout.flush()
+
+
+# Minimal styling helpers (same names and signatures as the full plot-styling layer, which
+# replaces them): templates call these so per-call and journal styles apply once it's in.
+def fig_size(w, h):
+    return (w, h)
+
+
+def colors_for(levels, palette=None):
+    pal = list(palette or OKABE_ITO)
+    return [pal[i % len(pal)] for i in range(len(levels))]
+
+
+def color(name, default):
+    return default
+
+
+def point_area(default):
+    return default
+
+
+def place_legend(ax, title=None, default="right", handles=None, labels=None):
+    if handles is None:
+        handles, labels = ax.get_legend_handles_labels()
+    if ax.get_legend() is not None:
+        ax.get_legend().remove()
+    if not handles:
+        return None
+    if default == "right":
+        return ax.legend(handles, labels, title=title, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1),
+                         borderaxespad=0)
+    return ax.legend(handles, labels, title=title, frameon=False, loc="best" if default == "inside" else default)
+
+
+def headroom(ax, frac=0.12):
+    lo, hi = ax.get_ylim()
+    if ax.get_yscale() == "log" and lo > 0:
+        ax.set_ylim(lo, hi * (hi / lo) ** frac)
+    else:
+        ax.set_ylim(lo, hi + (hi - lo) * frac)
