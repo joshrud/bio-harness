@@ -401,7 +401,20 @@ def cmd_check(a: argparse.Namespace) -> int:
     for k, v in eng.errors.items():
         print(f"  ! source {k}: {v}")
     from .plot.sandbox import _unshare_available
+    from .plot.service import theme_store
+    from .plot.styles import StyleError, resolve_style
 
+    themes = theme_store(cfg)
+    try:
+        style, info = resolve_style([cfg.style], themes)
+        print(f"Figure style: palette {info['palette']}" + (f", journal {info['journal']}" if info["journal"] else "")
+              + (f", theme {info['themes'][0]['name']}" if info["themes"] else ""))
+    except StyleError as e:
+        print(f"  ! style: {e}")
+        eng.errors["style"] = str(e)
+    saved = themes.all()
+    if saved:
+        print(f"Saved themes ({len(saved)}): {', '.join(sorted(saved))}")
     print("Plot sandbox network isolation:", "network namespace" if _unshare_available() else "in-process socket guard")
     return 1 if eng.errors else 0
 

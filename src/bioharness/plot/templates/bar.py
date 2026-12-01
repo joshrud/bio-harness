@@ -7,7 +7,9 @@ PARAMS = {
     "hue": "optional: second grouping column",
     "error": "sd | sem | ci95 (default sem)",
     "order": "optional: list giving the order of x groups",
+    "hue_order": "optional: list giving the order of hue groups",
     "points": "overlay individual points (default true)",
+    "show_n": "add (n=...) to the group labels (default true)",
     "title / xlabel / ylabel": "optional labels",
 }
 
@@ -18,7 +20,7 @@ def plot(df, p, palette):
     summary = {"template": "bar"}
     df = drop_na(df, [x, y, hue], summary)
     order = ordered(df[x], p.get("order"))
-    hue_order = ordered(df[hue]) if hue else None
+    hue_order = ordered(df[hue], p.get("hue_order")) if hue else None
     err = p.get("error", "sem")
     errorbar = {"sd": "sd", "sem": "se", "ci95": ("ci", 95)}[err]
     keys = [x, hue] if hue else [x]
@@ -28,23 +30,27 @@ def plot(df, p, palette):
         for (k, n), m, s in zip(g.size().items(), g.mean(), g.std())
     ]
     summary["error_bars"] = err
-    fig, ax = plt.subplots(figsize=(max(3.5, 1.0 * len(order) * (len(hue_order) if hue else 1) + 1.5), 4.5))
-    kw = dict(data=df, x=x, y=y, order=order, ax=ax, errorbar=errorbar, capsize=0.15, err_kws={"linewidth": 1})
+    fig, ax = plt.subplots(figsize=fig_size(max(3.5, 1.0 * len(order) * (len(hue_order) if hue else 1) + 1.5), 4.5))
+    lw = STYLE_STATE.get("linewidth", 1)
+    kw = dict(data=df, x=x, y=y, order=order, ax=ax, errorbar=errorbar, capsize=0.15, err_kws={"linewidth": lw},
+              width=STYLE_STATE.get("box_width", 0.8))
     if hue:
-        kw.update(hue=hue, hue_order=hue_order, palette=palette[: len(hue_order)])
+        kw.update(hue=hue, hue_order=hue_order, palette=colors_for(hue_order))
     else:
-        kw.update(hue=x, hue_order=order, palette=palette[: len(order)], legend=False)
+        kw.update(hue=x, hue_order=order, palette=colors_for(order), legend=False)
     sns.barplot(**kw, seed=0)
-    if p.get("points", True):
-        s = dict(data=df, x=x, y=y, order=order, ax=ax, color="0.15", size=3, alpha=0.7, jitter=0.15)
+    if show_points(p):
+        pc = color("points", STYLE_STATE.get("point_color", "0.15"))
+        s = dict(data=df, x=x, y=y, order=order, ax=ax, color=pc, size=point_size(3), alpha=point_alpha(0.7), jitter=0.15)
         if hue:
-            s.update(hue=hue, hue_order=hue_order, dodge=True, palette=["0.15"] * len(hue_order), legend=False)
+            s.update(hue=hue, hue_order=hue_order, dodge=True, palette=[pc] * len(hue_order), legend=False)
         sns.stripplot(**s)
     counts = df.groupby(x, observed=True).size().to_dict()
     ax.set_xticks(range(len(order)))
-    ax.set_xticklabels([f"{k}\n(n={counts.get(k, 0)})" for k in order])
+    show_n = p.get("show_n", True)
+    ax.set_xticklabels([f"{k}\n(n={counts.get(k, 0)})" if show_n else str(k) for k in order])
     if p.get("ylabel") is None:
         ax.set_ylabel(f"{y} (mean ± {err.upper() if err != 'ci95' else '95% CI'})")
     if hue:
-        ax.legend(title=hue, frameon=False, bbox_to_anchor=(1.01, 1), loc="upper left")
+        place_legend(ax, title=hue)
     return finish(fig, ax, p, summary)
