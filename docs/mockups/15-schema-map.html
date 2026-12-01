@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schema map mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* IDEA a map of the study's tables: find the right column first, and each column offers the plots it can make */
+:root{color-scheme:light;--bg:#e9f5ef;--ink:#0b3d2e;--muted:#4d7264;--card:#fff;--line:#b9d9c9;--acc:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Manrope,system-ui,sans-serif}
+.stage{display:grid;grid-template-columns:280px 1fr;min-height:860px}
+.find{background:var(--ink);color:#e9f5ef;padding:22px 18px}
+.find h1{font:800 28px/1.05 Manrope;margin:0 0 4px}
+.find p{margin:0 0 16px;opacity:.8}
+.find input{width:100%;font:15px Manrope;border:0;border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.hit{padding:8px 10px;border-radius:8px;margin-bottom:4px}
+.hit.on{background:#ffffff1c}
+.hit code{font:500 13px "JetBrains Mono",monospace;color:#ffd0c4}
+.hit small{display:block;opacity:.75;font-size:12.5px}
+.find h3{font-size:12px;opacity:.7;margin:18px 0 6px;font-weight:600}
+.std{font-size:13px;line-height:1.9;opacity:.9}
+.map{position:relative;overflow:hidden}
+.map svg.j{position:absolute;inset:0;width:100%;height:100%}
+.t{position:absolute;background:var(--card);border:1.5px solid var(--line);border-radius:10px;width:220px;font:12.5px/1.75 "JetBrains Mono",monospace}
+.t h3{font:700 15px Manrope;margin:0;padding:7px 12px;border-bottom:1.5px solid var(--line);display:flex;justify-content:space-between}
+.t h3 small{font:500 11.5px Manrope;color:var(--muted)}
+.t div{padding:0 12px;display:flex;justify-content:space-between}
+.t div em{font-style:normal;color:var(--muted)}
+.t .k{color:var(--acc);font-weight:500}
+.t .on{background:#fff0ec;outline:1.5px solid var(--acc)}
+.pop{position:absolute;left:520px;top:400px;width:390px;background:#fff;border-radius:12px;border:1.5px solid var(--acc);box-shadow:0 14px 30px #0b3d2e2a;padding:12px 14px;--f1:#8fa89c;--f2:#ff6b4a;--f3:#0b3d2e}
+.pop h4{margin:0 0 2px;font:700 15px Manrope}
+.pop p{margin:0 0 8px;color:var(--muted);font-size:12.5px}
+.sg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.sg span{border:1.5px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600}
+.sg .on{background:var(--acc);border-color:var(--acc);color:#fff}
+.pop .fig{height:200px}
+.lg{position:absolute;right:18px;top:16px;background:#fff;border-radius:8px;padding:8px 12px;font-size:12.5px;color:var(--muted)}
+</style></head><body>
+<div class="stage">
+ <aside class="find"><h1>Study BX-201</h1><p>CDISC ADaM · data cut 15 Nov 2026 · 412 patients</p>
+  <input id="f" value="time to death">
+  <div class="hit on"><code>ADTTE.AVAL</code><small>Analysis value (months) where PARAMCD = OS</small></div>
+  <div class="hit"><code>ADTTE.CNSR</code><small>Censoring flag, 1 = censored</small></div>
+  <div class="hit"><code>ADSL.DTHDT</code><small>Date of death</small></div>
+  <div class="hit"><code>ADAE.AESDTH</code><small>AE resulted in death</small></div>
+  <h3>Recognised standards</h3><div class="std">CDISC SDTM and ADaM, OMOP CDM, REDCap exports, FHIR bulk, plain CSV</div>
+  <h3>Hidden from the model</h3><div class="std">SUBJID, birth dates, site investigator names</div>
+ </aside>
+ <main class="map">
+  <svg class="j" viewBox="0 0 1000 860" preserveAspectRatio="none"><g fill="none" stroke="#0b3d2e" stroke-width="1.6" opacity=".55"><path d="M250 120 C 330 120, 330 110, 400 110"/><path d="M250 140 C 330 140, 340 420, 400 430"/><path d="M250 160 C 300 160, 300 620, 60 640" /><path d="M620 110 C 680 110, 700 140, 740 140"/></g></svg>
+  <div class="t" style="left:30px;top:60px"><h3>ADSL<small>412 rows · subject level</small></h3><div class="k">USUBJID <em>key</em></div><div>ARM <em>3 levels</em></div><div>AGE <em>years</em></div><div>SEX</div><div>ECOGBL <em>0, 1</em></div><div>PDL1GR <em>≥50%, &lt;50%</em></div><div>BMSTAT <em>+ / −</em></div><div>ITTFL <em>Y/N</em></div></div>
+  <div class="t" style="left:400px;top:60px"><h3>ADTTE<small>1,648 rows</small></h3><div class="k">USUBJID <em>key</em></div><div>PARAMCD <em>OS, PFS…</em></div><div class="on">AVAL <em>months</em></div><div>CNSR <em>0/1</em></div><div>EVNTDESC</div></div>
+  <div class="t" style="left:740px;top:90px"><h3>ADRS<small>3,210 rows</small></h3><div class="k">USUBJID</div><div>AVALC <em>CR PR SD PD</em></div><div>ADY <em>day</em></div></div>
+  <div class="t" style="left:400px;top:430px;width:100px;opacity:0"></div>
+  <div class="t" style="left:60px;top:560px"><h3>ADLB<small>58,904 rows</small></h3><div class="k">USUBJID</div><div>PARAMCD <em>CRP, ALT…</em></div><div>AVAL</div><div>AVISITN <em>week</em></div></div>
+  <div class="t" style="left:30px;top:350px"><h3>ADAE<small>4,882 rows</small></h3><div class="k">USUBJID</div><div>AEDECOD <em>MedDRA PT</em></div><div>AETOXGR <em>1–5</em></div><div>AESER</div></div>
+  <div class="pop"><h4>ADTTE.AVAL with CNSR, PARAMCD = OS</h4><p>Time-to-event. Joins ADSL on USUBJID for arms and subgroups.</p>
+   <div class="sg"><span class="on">Kaplan-Meier by ARM</span><span>by BMSTAT</span><span>Forest of HRs</span><span>Swimmer plot</span></div>
+   <div class="fig" data-fig="km" data-w="360" data-h="200" style="--ffs:11"></div></div>
+  <div class="lg">Lines are joins on USUBJID · click a column for plots</div>
+ </main>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("15-schema-map")</script>
+</body></html>

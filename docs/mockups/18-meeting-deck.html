@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab meeting deck mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA a slide editor whose only tool is a sentence: every slide is one finding plus the figure that proves it */
+:root{color-scheme:light;--desk:#e6e8ec;--ink:#14161a;--muted:#646b76;--line:#d5d9df;--acc:#c8f04a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.stage{display:grid;grid-template-columns:190px 1fr 300px;gap:18px;padding:18px;min-height:860px}
+.th{display:flex;flex-direction:column;gap:10px}
+.tn{background:#fff;border-radius:6px;aspect-ratio:16/9;padding:6px;font:600 8.5px/1.2 Sora;position:relative;border:2px solid transparent;--ffs:7;--f1:#9aa0a6;--f2:#14161a;--f3:#5b8c00}
+.tn .fig{height:62%;margin-top:3px}
+.tn.on{border-color:#14161a}
+.tn::before{content:attr(data-n);position:absolute;left:-16px;top:2px;font:500 11px Inter;color:var(--muted)}
+.main{display:flex;flex-direction:column;gap:12px}
+.sl{background:#fff;aspect-ratio:16/9;padding:30px 36px;display:grid;grid-template-columns:1fr 250px;gap:26px;box-shadow:0 2px 8px #0001;--fink:#14161a;--f1:#9aa0a6;--f2:#14161a;--f3:#5b8c00}
+.sl h1{grid-column:1/-1;font:800 34px/1.08 Sora;letter-spacing:-.02em;margin:0}
+.sl h1 mark{background:var(--acc);padding:0 6px}
+.sl .fig{height:330px}
+.sl .k{font:800 60px/1 Sora;letter-spacing:-.03em}
+.sl .side p{margin:6px 0 20px;color:#3a3f47}
+.sl .src{grid-column:1/-1;font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:6px;align-self:end}
+.notes{background:#fff;border-radius:8px;padding:12px 14px}
+.notes b{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+.chat{background:#fff;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chat h2{font:700 16px Sora;margin:0}
+.u{background:#14161a;color:#fff;border-radius:12px 12px 2px 12px;padding:8px 12px;align-self:flex-end;max-width:92%}
+.a{background:#f1f3f5;border-radius:12px 12px 12px 2px;padding:8px 12px}
+.chat .sp{flex:1}
+.chat input{font:14px Inter;border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.chat button{font:600 14px Sora;background:var(--acc);border:0;border-radius:8px;padding:10px}
+</style></head><body>
+<div class="stage">
+ <div class="th" style="padding-left:18px">
+  <div class="tn" data-n="1">Portfolio update · Q4</div>
+  <div class="tn" data-n="2">BX-201 survival<div class="fig" data-fig="km" data-w="160" data-h="70"></div></div>
+  <div class="tn on" data-n="3">Benefit holds across subgroups<div class="fig" data-fig="forest" data-w="160" data-h="70"></div></div>
+  <div class="tn" data-n="4">CRP falls with dose<div class="fig" data-fig="box" data-set="crp" data-w="160" data-h="70" data-ns="0" data-p="0"></div></div>
+  <div class="tn" data-n="5">IBD GWAS hits<div class="fig" data-fig="manhattan" data-w="160" data-h="70"></div></div>
+  <div class="tn" data-n="6">Next steps</div>
+ </div>
+ <div class="main">
+  <div class="sl"><h1>Benefit holds in every subgroup, <mark>strongest when PD-L1 ≥ 50%</mark></h1>
+   <div class="fig" data-fig="forest" data-w="560" data-h="330"></div>
+   <div class="side"><div class="k">0.44</div><p>HR in PD-L1 ≥ 50%, 147 patients</p><div class="k" style="font-size:40px">0.62</div><p>HR overall, 412 patients, all CIs below 1 except PD-L1 &lt; 50%</p></div>
+   <div class="src">Source: BX-201 ADTTE ⨝ ADSL, data cut 15 Nov 2026 · Cox model stratified by region · run deck-0412 · rerunnable</div></div>
+  <div class="notes"><b>Speaker notes, drafted</b>PD-L1 &lt; 50% crosses 1 at the upper bound (1.01). Say “consistent direction” rather than “benefit in all subgroups” if asked. Subgroups were prespecified in SAP v2.</div>
+ </div>
+ <aside class="chat"><h2>Build the deck</h2>
+  <div class="u">Slide 3: forest plot of OS by the prespecified subgroups, headline the finding</div>
+  <div class="a">Added. I wrote the headline from the numbers and flagged one caveat in the notes.</div>
+  <div class="u">Make slide 4 match our template colours</div>
+  <div class="a">Done, using the lime accent from your slide master.</div>
+  <div class="sp"></div>
+  <input id="c" value="Add a slide with the KRAS lollipop from the WES run">
+  <button>Add slide</button><button style="background:#fff;border:1px solid var(--line)">Export .pptx with source data</button></aside>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("18-meeting-deck")</script>
+</body></html>

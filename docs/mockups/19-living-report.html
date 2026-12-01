@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Living report mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA a newspaper-grade write-up whose every number is live: change the data and stale claims light up */
+:root{color-scheme:light;--ink:#121212;--muted:#666;--line:#e5e5e5;--acc:#c62828;--stale:#fff4d6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Newsreader,Georgia,serif}
+.stage{display:grid;grid-template-columns:1fr 300px;gap:46px;padding:0 50px 30px;min-height:860px}
+.banner{grid-column:1/-1;background:var(--stale);border-bottom:1px solid #f0d58a;margin:0 -50px;padding:10px 50px;font:14px Inter;display:flex;gap:14px;align-items:center}
+.banner b{font-weight:600}.banner button{margin-left:auto;font:600 13px Inter;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:7px 12px}
+article{max-width:720px}
+.kick{font:600 13px Inter;color:var(--acc);margin:22px 0 6px}
+h1{font:500 46px/1.05 Newsreader;letter-spacing:-.02em;margin:0 0 10px}
+.by{font:13px Inter;color:var(--muted);margin-bottom:18px}
+p{margin:0 0 14px}
+.n{background:#f3f0ff;border-bottom:1.5px solid #7c5cff;padding:0 2px;font-variant-numeric:tabular-nums}
+.n.s{background:var(--stale);border-color:#e0a800}
+figure{margin:16px 0 18px;--fink:#121212;--ffont:Inter,sans-serif;--f1:#9e9e9e;--f2:#c62828;--f3:#121212}
+figure .fig{height:330px}
+figcaption{font:13px/1.45 Inter;color:var(--muted);border-top:1px solid var(--line);padding-top:6px}
+aside{padding-top:70px;font:14px/1.5 Inter}
+.mc{border-left:3px solid #7c5cff;padding:4px 0 4px 12px;margin-bottom:20px}
+.mc b{display:block;font-weight:600;margin-bottom:2px}
+.mc code{font-size:12px;background:#f5f5f5;padding:1px 4px;border-radius:3px}
+.mc.s{border-color:#e0a800}
+.ask{border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--muted)}
+h2{font:600 22px Newsreader;margin:22px 0 6px}
+</style></head><body>
+<div class="stage">
+ <div class="banner"><b>New data cut (1 Dec) loaded.</b> 2 numbers and 1 figure in this report changed. Highlighted in yellow.<button>Accept updates</button></div>
+ <article>
+  <div class="kick">BX-201 · interim efficacy · draft 3</div>
+  <h1>Biomarker-positive patients live more than twice as long on BX-201</h1>
+  <div class="by">Generated from study data · every number links to its query · last rerun 1 Dec 2026, 16:05</div>
+  <p>Among <span class="n">240</span> patients with a known biomarker result, median overall survival was <span class="n s">26.1 months</span> for biomarker-positive patients against <span class="n">11.8 months</span> for biomarker-negative patients (hazard ratio <span class="n s">0.42</span>, 95% CI 0.29 to 0.61).</p>
+  <figure><div class="fig" data-fig="km" data-w="720" data-h="330"></div><figcaption>Figure 1. Kaplan-Meier estimate of overall survival by baseline biomarker status, ITT population. Ticks mark censored patients.</figcaption></figure>
+  <h2>The effect is consistent across subgroups</h2>
+  <p>All nine prespecified subgroups point the same way. The weakest, PD-L1 below 50%, has an upper confidence bound of <span class="n">1.01</span>.</p>
+ </article>
+ <aside>
+  <div class="mc s"><b>26.1 months · changed</b>was 25.4 before the new cut. From <code>ADTTE</code>, PARAMCD = OS, KM median.</div>
+  <div class="mc"><b>240 patients</b><code>SELECT count(*) FROM adsl WHERE bmstat IS NOT NULL AND ittfl='Y'</code></div>
+  <div class="mc s"><b>HR 0.42 · changed</b>was 0.45. Cox model stratified by region; script in run rep-0042.</div>
+  <div class="mc"><b>Sharing</b>Export as Word, PDF or HTML. Every number keeps a footnote back to its query.</div>
+  <div class="ask">Ask about this paragraph…</div>
+ </aside>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("19-living-report")</script>
+</body></html>

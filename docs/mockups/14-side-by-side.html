@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Side by side mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* IDEA an eye test: two candidate figures, one decision, the assistant's reasoning written beside each */
+:root{color-scheme:light;--ink:#000;--muted:#5f5f5f;--line:#000;--acc:#00a36c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif}
+.stage{padding:26px 34px;min-height:860px}
+.hd{display:flex;justify-content:space-between;align-items:end;border-bottom:3px solid var(--line);padding-bottom:12px}
+.hd h1{font:800 42px/1 Archivo;letter-spacing:-.03em;margin:0}
+.hd p{margin:6px 0 0;color:var(--muted)}
+.hd .q{font-size:14px;border:2px solid var(--ink);padding:8px 12px;max-width:420px}
+.two{display:grid;grid-template-columns:1fr 1fr;border-bottom:3px solid var(--line)}
+.c{padding:18px 22px 20px;--fink:#000;--fgrid:#e5e5e5;--f1:#7a7a7a;--f2:#00a36c;--f3:#3d5afe}
+.c+.c{border-left:3px solid var(--line)}
+.c h2{font:800 22px Archivo;margin:0;display:flex;gap:12px;align-items:center}
+.c h2 i{font-style:normal;width:34px;height:34px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.c.win h2 i{background:var(--acc)}
+.fig{height:330px;margin:10px 0}
+.c ul{margin:0;padding-left:18px;font-size:14px}
+.c li{margin:2px 0}
+.c .pro::marker{content:"+  ";color:var(--acc);font-weight:700}.c .con::marker{content:"−  ";color:#d32f2f;font-weight:700}
+.c button{margin-top:14px;font:700 15px Archivo;padding:11px 18px;border:2px solid var(--ink);background:#fff}
+.c.win button{background:var(--acc);border-color:var(--acc);color:#fff}
+.foot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;padding-top:16px;font-size:14px}
+.foot b{display:block;font-weight:700;margin-bottom:2px}
+</style></head><body>
+<div class="stage">
+ <div class="hd"><div><h1>Which shows the knockout better?</h1><p>Proteomics · MaxQuant LFQ · target protein, 8 replicates per line</p></div><div class="q">“Show me two ways to present the knockout effect and tell me which is more honest.”</div></div>
+ <div class="two">
+  <div class="c"><h2><i>A</i>Violin</h2><div class="fig" data-fig="box" data-set="ab" data-violin="1" data-w="560" data-h="330"></div>
+   <ul><li class="pro">Shows the shape of each distribution</li><li class="con">With 8 points, the smooth shape is mostly invented by the kernel</li><li class="con">Hides that KO-2 has one low replicate</li></ul><button>Keep A</button></div>
+  <div class="c win"><h2><i>B</i>Box with every replicate</h2><div class="fig" data-fig="box" data-set="ab" data-w="560" data-h="330"></div>
+   <ul><li class="pro">Every replicate visible, n printed</li><li class="pro">Reviewers ask for this at n &lt; 20</li><li class="con">Less striking on a slide</li></ul><button>Keep B · recommended</button></div>
+ </div>
+ <div class="foot"><div><b>Same data, same test</b>Limma moderated t on log2 LFQ, BH-adjusted. Only the drawing differs.</div><div><b>What happens to the other</b>Kept in run history as a branch, so you can switch later.</div><div><b>Next</b>Apply the choice to the 14 other proteins in this panel.</div></div>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("14-side-by-side")</script>
+</body></html>

@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bench phone mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA asking from the bench with gloves on: voice first, big targets, results that fit one thumb */
+:root{color-scheme:light;--field:#4263eb;--ink:#111418;--muted:#6b7280;--line:#e6e8ec;--acc:#4263eb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--field);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif}
+.stage{min-height:860px;display:grid;grid-template-columns:250px repeat(3,290px);gap:22px;padding:40px 30px;align-items:start}
+.intro{color:#fff;padding-top:30px}
+.intro h1{font:700 44px/1.05 Inter;letter-spacing:-.02em;margin:0 0 14px}
+.intro p{font-size:17px;opacity:.92;margin:0 0 18px}
+.intro ul{padding-left:18px;margin:0;font-size:15px;line-height:1.8;opacity:.92}
+.ph{background:#fff;border-radius:40px;padding:12px;box-shadow:0 20px 40px #0b1a6b55;border:8px solid #111418;height:600px;display:grid;grid-template-rows:24px 1fr auto;overflow:hidden}
+.sb{display:flex;justify-content:space-between;font-size:12px;font-weight:600;padding:0 12px}
+.sc{padding:8px 6px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.ttl{font-weight:700;font-size:17px;padding:0 4px}
+.ttl small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.u{align-self:flex-end;background:var(--acc);color:#fff;border-radius:18px 18px 4px 18px;padding:9px 12px;max-width:88%;font-size:14px}
+.u i{display:block;font-style:normal;font-size:11px;opacity:.8;margin-bottom:2px}
+.a{background:#f2f3f5;border-radius:18px 18px 18px 4px;padding:10px 12px;font-size:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:6px;--f1:#9aa1ab;--f2:#e8590c;--f3:#4263eb;--ffs:13}
+.card .fig{height:200px}
+.big{font:700 36px Inter;letter-spacing:-.02em;color:var(--acc)}
+.bar{display:flex;gap:8px;padding:8px 6px 4px}
+.bar span{flex:1;background:#f2f3f5;border-radius:22px;padding:11px 14px;color:var(--muted);font-size:14px}
+.mic{width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#fff;font-size:18px;flex:none}
+.act{display:grid;gap:8px}
+.act div{border:1px solid var(--line);border-radius:14px;padding:14px;font-weight:600;display:flex;justify-content:space-between}
+.act div span{color:var(--muted);font-weight:400;font-size:13px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:14px;padding:0 4px}
+.kv span:nth-child(odd){color:var(--muted)}
+</style></head><body>
+<div class="stage">
+ <div class="intro"><h1>Ask from the bench</h1><p>The same harness on a phone. Talk, glance at the answer, file it, get back to the hood.</p>
+  <ul><li>Voice in, figure out</li><li>Reads the plate reader and cytometer exports as they land</li><li>One tap to file into the ELN entry</li></ul></div>
+ <div class="ph"><div class="sb"><span>10:42</span><span>●●● 5G</span></div><div class="sc">
+  <div class="ttl">qPCR plate 3<small>QuantStudio export · 2 min ago</small></div>
+  <div class="u"><i>voice</i>Did the LPS work? Compare IL6 Ct across the three conditions</div>
+  <div class="a">Yes. LPS dropped IL6 Ct by 2.9 cycles (about 7.5-fold up). The inhibitor pushed it back above mock.</div>
+  <div class="card"><div class="fig" data-fig="box" data-set="ct" data-ns="0" data-w="250" data-h="200"></div></div>
+ </div><div class="bar"><span>Ask about plate 3…</span><div class="mic">●</div></div></div>
+ <div class="ph"><div class="sb"><span>11:15</span><span>●●● 5G</span></div><div class="sc">
+  <div class="ttl">Flow · donor 7<small>Cytometer export · 12 colours</small></div>
+  <div class="card"><div class="fig" data-fig="flow" data-w="250" data-h="200"></div></div>
+  <div class="big">18.4%</div><div class="kv"><span>CD4+ IFNγ+</span><span>of live CD4</span><span>Events in gate</span><span>4,120</span><span>Unstimulated control</span><span>0.6%</span><span>Gate</span><span>copied from donor 5</span></div>
+ </div><div class="bar"><span>Same gate on donors 8 to 12</span><div class="mic">●</div></div></div>
+ <div class="ph"><div class="sb"><span>11:17</span><span>●●● 5G</span></div><div class="sc">
+  <div class="ttl">File it<small>Two figures, one table</small></div>
+  <div class="act"><div>Add to ELN entry<span>EXP-1142</span></div><div>Post to #immunology<span>with numbers</span></div><div>Add to Friday deck<span>slide 6</span></div><div>Download PDF + data<span>zip</span></div></div>
+  <div class="a">Saved. Each figure keeps its query and gate file, so Marcus can rerun them on his laptop.</div>
+ </div><div class="bar"><span>Anything else?</span><div class="mic">●</div></div></div>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("13-bench-phone")</script>
+</body></html>

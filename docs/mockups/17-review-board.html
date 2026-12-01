@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review board mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* IDEA a QC board: every figure is a request that moves from asked to signed off, with checks a statistician trusts */
+:root{color-scheme:light;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--acc:#1d4ed8;--col:#f1f5f9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:13.5px/1.45 "Plus Jakarta Sans",system-ui,sans-serif}
+.stage{display:grid;grid-template-rows:auto 1fr;min-height:860px}
+.hd{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.hd h1{font:800 24px "Plus Jakarta Sans";margin:0;flex:1;letter-spacing:-.01em}
+.hd span{border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--muted)}
+.body{display:grid;grid-template-columns:1fr 330px;min-height:0}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px 16px;background:#fafbfc}
+.col{background:var(--col);border-radius:12px;padding:10px}
+.col h2{font-size:13px;font-weight:700;margin:0 0 8px;display:flex;justify-content:space-between}
+.col h2 span{color:var(--muted);font-weight:500}
+.cd{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:9px;--f1:#94a3b8;--f2:#e11d48;--f3:#1d4ed8;--ffs:10}
+.cd .fig{height:110px;margin-bottom:4px}
+.cd b{display:block;font-weight:700;font-size:13.5px}
+.cd small{color:var(--muted);display:block}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.tags i{font-style:normal;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}
+.g{background:#dcfce7;color:#166534}.y{background:#fef3c7;color:#92400e}.r{background:#fee2e2;color:#991b1b}.b{background:#dbeafe;color:#1e40af}
+.av{float:right;width:22px;height:22px;border-radius:50%;background:#cbd5e1;font-size:10px;font-weight:700;display:grid;place-items:center}
+.cd.sel{outline:2px solid var(--acc)}
+.dr{border-left:1px solid var(--line);padding:16px 18px;--f1:#94a3b8;--f2:#e11d48;--f3:#1d4ed8}
+.dr h3{font:800 18px "Plus Jakarta Sans";margin:0 0 2px}
+.dr .fig{height:230px;margin:8px 0}
+.ck{list-style:none;padding:0;margin:0 0 12px}
+.ck li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ck li::before{content:"✓";font-weight:800;color:#16a34a;width:14px}
+.ck li.x::before{content:"!";color:#d97706}
+.dr button{width:100%;padding:10px;border-radius:8px;font:700 14px "Plus Jakarta Sans";border:1px solid var(--line);background:#fff;margin-bottom:6px}
+.dr .go{background:var(--acc);color:#fff;border-color:var(--acc)}
+</style></head><body>
+<div class="stage">
+ <div class="hd"><h1>Figure review · BX-201 topline</h1><span>All domains</span><span>Assigned to me</span><span>Due Fri 5 Dec</span></div>
+ <div class="body">
+  <div class="cols">
+   <div class="col"><h2>Asked <span>3</span></h2>
+    <div class="cd"><b>Waterfall of best % change in tumour size</b><small>Director · from ADRS</small><div class="tags"><i class="b">clinical</i></div></div>
+    <div class="cd"><b>Variant allele frequency, ctDNA by visit</b><small>Translational · VCF</small><div class="tags"><i class="b">genomics</i></div></div>
+    <div class="cd"><b>CRP over time by dose</b><small>Clinical pharm · ADLB</small><div class="tags"><i class="b">biomarker</i></div></div></div>
+   <div class="col"><h2>Drafted <span>2</span></h2>
+    <div class="cd"><div class="fig" data-fig="forest" data-w="220" data-h="110"></div><b>HR by subgroup</b><small>bio-analyst · 2 h ago</small><div class="tags"><i class="g">n matches ADSL</i><i class="y">SAP check pending</i></div></div>
+    <div class="cd"><div class="fig" data-fig="lollipop" data-w="220" data-h="110"></div><b>KRAS variants at baseline</b><small>bio-analyst · 3 h ago</small><div class="tags"><i class="g">VEP annotated</i></div></div></div>
+   <div class="col"><h2>In review <span>2</span></h2>
+    <div class="cd sel"><div class="fig" data-fig="box" data-set="crp" data-w="220" data-h="110" data-ns="0"></div><b>CRP at week 12 by dose</b><small>Reviewer: M. Osei</small><span class="av">MO</span><div class="tags"><i class="g">4 of 5 checks</i><i class="y">1 note</i></div></div>
+    <div class="cd"><div class="fig" data-fig="flow" data-w="220" data-h="110"></div><b>IFNγ+ CD4, cycle 2</b><small>Reviewer: Priya</small><div class="tags"><i class="r">gate differs by site</i></div></div></div>
+   <div class="col"><h2>Signed off <span>4</span></h2>
+    <div class="cd"><div class="fig" data-fig="km" data-w="220" data-h="110"></div><b>OS by biomarker</b><small>Signed: A. Kowalski · Mon</small><div class="tags"><i class="g">double-programmed ✓</i></div></div>
+    <div class="cd"><b>CONSORT diagram</b><small>Signed: M. Osei · Mon</small><div class="tags"><i class="g">counts verified</i></div></div></div>
+  </div>
+  <aside class="dr"><h3>CRP at week 12 by dose</h3><small style="color:var(--muted)">ADLB where PARAMCD = CRP and AVISITN = 12 · safety population</small>
+   <div class="fig" data-fig="box" data-set="crp" data-w="300" data-h="230"></div>
+   <ul class="ck"><li>Population flag matches SAP section 9.2</li><li>n per arm equals ADSL counts (12 / 12 / 12)</li><li>Test: Jonckheere trend, as prespecified</li><li>Independent rerun reproduced every value</li><li class="x">3 values below LLOQ set to LLOQ/2. Needs a footnote</li></ul>
+   <button class="go">Sign off with note</button><button>Request changes</button><button>Open provenance</button></aside>
+ </div>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("17-review-board")</script>
+</body></html>
