@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artifact opened beside chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("Volcano plot of the knockout vs control proteomics, label the top proteins")
++CH.a(`<p>About 40 proteins change significantly in the knockout. The biggest increases are inflammatory proteins.</p>`+`<div class="art"><div class="arth"><span class="ic">Fig</span><b>Knockout vs control<small>v1 · open on the right</small></b><span class="sv">✓ Saved to session</span></div></div>`+`<p>I used the protein intensities from MaxQuant and the standard moderated test, adjusted for multiple testing.</p>`,"Read 2 datasets · 4 steps")
++CH.u("Label only the top 5 and make the dots bigger");
+const big=`<div style="height:440px;--f2:#d9480f;--f3:#1971c2"><div class="fig" data-fig="volcano" data-top="5" data-xlab="log2 fold change, knockout vs control" data-w="530" data-h="440" style="height:440px"></div></div>
+<div class="chips"><span class="on">Figure</span><span>Data behind it</span><span>How it was made</span></div>
+<div class="kh">Summary</div><div style="font-size:13.5px">3,912 proteins tested · 41 up · 17 down · threshold adjusted p &lt; 0.05 and 2-fold</div>
+<div class="chips"><span>Download PNG</span><span>PDF</span><span>SVG</span><span>Data (CSV)</span><span>Add to report</span></div>`;
+CH.render("03-artifact-open",CH.app("wbig",[CH.sidebar({active:"Proteomics KO panel"}),CH.main(CH.header("Proteomics KO panel","MaxQuant LFQ"),m,CH.composer("Label only the top 5 and make the dots bigger")),CH.panel(["Knockout vs control · v1"],"Knockout vs control · v1",big)]));
+
+}
+</script></body></html>

@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restyle without code</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const tool=`<div class="artf" style="display:block;background:var(--side)"><div style="display:grid;grid-template-columns:90px 1fr;gap:8px 12px;align-items:center;font-size:13px">
+<span style="border:0;padding:0;color:var(--muted)">Preset</span><div class="chips"><span>Default</span><span class="on">Nature</span><span>Cell</span><span>Science</span><span>Poster</span><span>Slide</span></div>
+<span style="border:0;padding:0;color:var(--muted)">Colours</span><div class="chips"><span class="on">Okabe-Ito</span><span>Lab theme</span><span>Greys</span><span>Custom…</span></div>
+<span style="border:0;padding:0;color:var(--muted)">Check</span><div class="chips"><span class="on">✓ Colour-blind safe</span><span>Preview deuteranopia</span><span>Preview greyscale</span></div>
+<span style="border:0;padding:0;color:var(--muted)">Size</span><div class="chips"><span class="on">89 mm, 1 column</span><span>183 mm, 2 columns</span><span>Text 7 pt</span></div></div></div>`;
+const m=CH.u("Manhattan plot of the IBD GWAS, highlight genome-wide hits")
++CH.a(`<p>Four regions pass genome-wide significance, led by HLA-DQA1 and IL23R.</p>`,"Read 1 dataset · 3 steps")
++CH.u("Get it ready for Nature, and make sure it works for colour-blind readers")
++CH.a(`<p>Done. I applied the Nature single-column size and fonts, and switched to colours that stay distinct for every common type of colour blindness.</p><div class="art"><div class="arth"><span class="ic">Fig</span><b>IBD GWAS, 412k SNPs<small>v2 · Nature</small></b><span class="sv">✓ Saved to session</span></div><div class="artb" style="--f1:#555;--f2:#d55e00;--f3:#0072b2"><div class="fig" data-fig="manhattan" data-w="600" data-h="230" style="height:230px"></div></div>${tool}<div class="artf"><span class="p">Download PDF</span><span>Undo</span><span>Save style as “Lab Nature”</span></div></div>`,"Restyled · 1 step");
+CH.render("10-restyle",CH.app("",[CH.sidebar({active:"IBD GWAS figure",recent:["IBD GWAS figure","Shannon diversity by diagnosis","KRAS variants for target review"]}),CH.main(CH.header("IBD GWAS figure","PLINK 2 results"),m)]));
+
+}
+</script></body></html>

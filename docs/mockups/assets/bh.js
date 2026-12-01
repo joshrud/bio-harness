@@ -73,7 +73,7 @@ BH.volcano=function(o){var t=T(o),L=48,R=t.w-14,Tp=t.title?40:16,B=t.h-40,s=svgO
  if(t.title)s+=txt(L,22,t.title,t,'font-weight="600" font-size="'+(t.fs+2)+'"');
  s+=axisY(t,L,R,Tp,B,0,12,4,"−log10 padj");
  [-2,-1,0,1,2].forEach(function(v){s+=txt(X(v),B+16,v,t,'text-anchor="middle" opacity=".75"');});
- s+=txt((L+R)/2,B+32,"log2 fold change, drug A vs vehicle (24 h)",t,'text-anchor="middle"');
+ s+=txt((L+R)/2,B+32,t.xlab||"log2 fold change, drug A vs vehicle (24 h)",t,'text-anchor="middle"');
  s+='<line x1="'+L+'" x2="'+R+'" y1="'+Y(1.3)+'" y2="'+Y(1.3)+'" stroke="'+t.ink+'" stroke-dasharray="3 3" opacity=".35"/>';
  BH.de.slice().reverse().forEach(function(d){var lp=-Math.log10(d[2]),sig=d[2]<.05&&Math.abs(d[1])>1,c=!sig?t.grid:(d[1]>0?t.pal[1]:t.pal[2]);s+='<circle cx="'+X(d[1])+'" cy="'+Y(lp)+'" r="'+(sig?3.6:2.4)+'" fill="'+c+'" fill-opacity="'+(sig?.95:.8)+'"/>';});
  BH.de.slice(0,t.top||8).forEach(function(d,i){var x=X(d[1]),y=Y(-Math.log10(d[2])),dx=d[1]>0?8:-8;s+=txt(x+dx,y-4-(i%2)*6,d[0],t,'font-size="'+(t.fs-1)+'" font-weight="600" text-anchor="'+(d[1]>0?"start":"end")+'" style="paint-order:stroke;stroke:'+t.bg+';stroke-width:3px"');});
@@ -115,7 +115,7 @@ BH.line=function(o){var t=T(o),L=50,R=t.w-60,Tp=t.title?40:16,B=t.h-40,s=svgOpen
 /* Fill every [data-fig] element. Colours come from data attributes or CSS variables on the element. */
 BH.draw=function(root){(root||document).querySelectorAll("[data-fig]").forEach(function(el){var cs=getComputedStyle(el),v=function(n,d){var x=cs.getPropertyValue(n).trim();return x||d;};
  var o={w:+el.dataset.w||Math.max(240,el.clientWidth),h:+el.dataset.h||Math.max(160,el.clientHeight),ink:v("--fink","#1d1d1f"),grid:v("--fgrid","#dcdce0"),bg:v("--fbg","#fff"),font:v("--ffont","Inter, system-ui, sans-serif"),fs:+v("--ffs","12"),
-  pal:[v("--f1","#7a7f87"),v("--f2","#d6336c"),v("--f3","#1c7ed6"),v("--f4","#2b8a3e"),v("--f5","#f08c00"),v("--f6","#ae3ec9"),v("--f7","#adb5bd")],hot:v("--fhot",""),cold:v("--fcold",""),title:el.dataset.title,violin:el.dataset.violin==="1",ns:el.dataset.ns!=="0",p:el.dataset.p!=="0",points:el.dataset.points!=="0",rx:+(el.dataset.rx||0),top:+(el.dataset.top||8),set:el.dataset.set,ylab:el.dataset.ylab};
+  pal:[v("--f1","#7a7f87"),v("--f2","#d6336c"),v("--f3","#1c7ed6"),v("--f4","#2b8a3e"),v("--f5","#f08c00"),v("--f6","#ae3ec9"),v("--f7","#adb5bd")],hot:v("--fhot",""),cold:v("--fcold",""),title:el.dataset.title,violin:el.dataset.violin==="1",ns:el.dataset.ns!=="0",p:el.dataset.p!=="0",points:el.dataset.points!=="0",rx:+(el.dataset.rx||0),top:+(el.dataset.top||8),set:el.dataset.set,ylab:el.dataset.ylab,xlab:el.dataset.xlab};
  if(!o.hot)delete o.hot;if(!o.cold)delete o.cold;el.innerHTML=BH[el.dataset.fig](o);});};
 
 /* Page chrome: a slim bar back to the gallery, then the 1280px design scaled to fit. */

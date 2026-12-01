@@ -1,5 +1,16 @@
 # Web UI mock-ups
 
+## Chosen direction: chat first, no code (`chat.html`)
+
+Open `chat.html` for twenty screens of one design: a chat interface with
+history, pinned chats and sub-agent threads in the sidebar; figures and tables
+returned inside the reply as artifacts and saved to the session; an Activity
+button that lists what the agent did and which datasets it read; and a Context
+panel. Queries, scripts and lineage stay behind "technical details". Screens
+live in `chat/`, built from `assets/chat.js` and `assets/chat.css`.
+
+## First round: twenty broad directions (`index.html`)
+
 Twenty static HTML mock-ups for a possible bio-harness web front end. Each is a
 different direction (layout, look and workflow), not a variant of one design.
 Open `index.html` in a browser to browse them; arrow keys page through.

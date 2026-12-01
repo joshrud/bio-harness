@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home and history</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const home=`<main class="main" style="grid-template-rows:minmax(0,1fr)"><div style="overflow:hidden;padding:56px 0 0"><div class="col" style="max-width:820px;gap:18px">
+<h1 style="font:500 38px/1.1 var(--serif);margin:0;letter-spacing:-.01em">Good afternoon, Josh</h1>
+<div class="cpb" style="max-width:none;margin:0"><div class="tx ph" style="font-size:17px;min-height:56px">What do you want to look at?</div><div class="cpr"><span>+ Add data</span><span>Project: IBD cohort</span><span class="go">↑</span></div></div>
+<div class="chips"><span>Compare two groups</span><span>Survival curve</span><span>Volcano plot</span><span>Summarise a dataset</span><span>Find outliers</span><span>Make a lab-meeting slide</span></div>
+<div class="kh" style="margin-top:12px">Pinned</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${[["box","IBD cohort, microbiome","4 figures · updated today",'data-set="shannon"'],["box","BX-201 topline figures","9 figures · data cut 15 Nov",'data-set="crp"'],["lollipop","KRAS target review","2 figures, 1 table · Mon"]].map(r=>`<div class="art" style="margin:0"><div class="artb"><div class="fig" data-fig="${r[0]}" ${r[3]||""} data-w="250" data-h="130" data-ns="0" data-p="0" style="height:130px"></div></div><div style="padding:6px 12px 10px"><b>${r[1]}</b><div style="color:var(--muted);font-size:12.5px">${r[2]}</div></div></div>`).join("")}</div>
+<div class="kh" style="margin-top:6px">Recent chats</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">${[["Plate 42 ELISA, IC50","Today 1:10 · 2 figures"],["Flow donor 7 gating","Today 11:15 · 3 figures"],["Proteomics KO panel","Yesterday · 1 figure, 1 table"],["CRP by dose, week 12","Mon · 2 figures"]].map(r=>`<div class="dsr" style="padding:9px 0"><b style="font-weight:500">${r[0]}</b><em>${r[1]}</em></div>`).join("")}</div>
+<div class="kh" style="margin-top:6px">Connected data</div><div class="chips"><span>IBD cohort folder · 6 files</span><span>BX-201 ADaM · 6 tables</span><span>Benchling warehouse</span><span>+ Connect</span></div>
+</div></div></main>`;
+CH.render("07-home",CH.app("",[CH.sidebar({active:""}),home]));
+
+}
+</script></body></html>
