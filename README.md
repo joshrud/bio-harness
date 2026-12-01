@@ -41,6 +41,10 @@ Figures land in `bioharness_runs/<run id>/`.
 
 ![Figures made from the demo data with each template](docs/img/demo-figures.png)
 
+Want real data? `bioharness demo --dataset pasilla` sets up a published fly RNA-seq knockdown
+(raw counts, the messy original sample sheet and DESeq2 results). See
+[docs/examples/pasilla.md](docs/examples/pasilla.md) for the dataset and an end-to-end test report.
+
 ## Use your own data
 
 ```bash
@@ -79,6 +83,7 @@ that it still reproduces byte-for-byte, and `--requery` checks whether the sourc
 ## Docs
 
 - [Getting started](docs/getting-started.md)
+- [Real-data example and test report (pasilla RNA-seq)](docs/examples/pasilla.md)
 - [harness.yaml reference](docs/harness-yaml.md)
 - [Benchling and ELNs](docs/benchling.md)
 - [Other MCP clients](docs/clients.md)
@@ -90,6 +95,7 @@ that it still reproduces byte-for-byte, and `--requery` checks whether the sourc
 ```bash
 uv venv && uv pip install -e ".[dev]" && .venv/bin/pytest
 python scripts/make_demo_data.py   # regenerate the demo dataset
+uv run --with pydeseq2 python scripts/make_pasilla_example.py   # rebuild the pasilla example
 ```
 
 Add a data source type by subclassing `Connector` in `src/bioharness/data/sources.py`. Add a figure type by
