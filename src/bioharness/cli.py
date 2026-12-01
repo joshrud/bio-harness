@@ -15,7 +15,7 @@ import yaml
 from . import __version__
 from .config import CONFIG_NAME, ConfigError, load_config
 
-SERVERS = ("data", "plot", "provenance")
+SERVERS = ("data", "plot", "stats", "provenance")
 DATA_SUFFIXES = {".csv", ".tsv", ".parquet", ".duckdb", ".ddb", ".sqlite", ".sqlite3", ".db"}
 
 
@@ -373,6 +373,8 @@ def cmd_serve(a: argparse.Namespace) -> int:
         from .servers.data_server import build
     elif a.server == "plot":
         from .servers.plot_server import build
+    elif a.server == "stats":
+        from .servers.stats_server import build
     else:
         from .servers.provenance_server import build
     server = build(app)

@@ -20,6 +20,7 @@ import hashlib
 import json
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import duckdb
@@ -90,22 +91,58 @@ class DataEngine:
         self.errors: dict[str, str] = {}
         self.connectors = {s.name: connector_for(s) for s in config.sources}
         self._lock = threading.Lock()
+        self._seen_runs: set[str] = set()
         for name, conn in self.connectors.items():
             try:
                 self.attached[name] = conn.attach(self.con)
             except Exception as e:  # keep going; report in list_tables
                 self.errors[name] = f"{type(e).__name__}: {e}"
+        self._results_dir = Path(config.runs_dir)
+        try:
+            self._results_dir.mkdir(parents=True, exist_ok=True)
+            self.con.execute("CREATE SCHEMA IF NOT EXISTS results")
+        except Exception:  # read-only project folder: analyses can't be saved anyway
+            pass
         self._lockdown()
+        self.refresh_results()
 
     # ------------------------------------------------------------------ setup
     def _lockdown(self) -> None:
         remote = any(s.dsn for s in self.config.sources)
         if not remote:
             dirs = [str(d) for d in self.config.allowed_dirs]
+            if self._results_dir.exists():
+                dirs.append(str(self._results_dir.resolve()))
             if dirs:
                 self.con.execute(f"SET allowed_directories=[{', '.join(_q(d) for d in dirs)}]")
             self.con.execute("SET enable_external_access=false")
         self.con.execute("SET lock_configuration=true")
+
+    def refresh_results(self) -> None:
+        """Expose analysis result tables saved in the runs folder as ``results.<name>`` views."""
+        d = self._results_dir
+        if not d.is_dir():
+            return
+        new = sorted(x.name for x in d.iterdir() if x.is_dir() and x.name not in self._seen_runs and not x.name.startswith("."))
+        for rid in new:
+            m = d / rid / "meta.json"
+            if not m.exists():
+                continue  # still running; look again next time
+            self._seen_runs.add(rid)
+            try:
+                meta = json.loads(m.read_text())
+            except Exception:
+                continue
+            if meta.get("kind") != "analysis" or meta.get("status") != "ok":
+                continue
+            for view, stem in (meta.get("result_files") or {}).items():
+                f = (d / rid / f"{stem}.parquet").resolve()
+                if not f.exists():
+                    continue
+                vname = view.split(".", 1)[1]
+                with self._lock:
+                    self.con.execute(
+                        f"CREATE OR REPLACE VIEW results.{_ident(vname)} AS SELECT * FROM read_parquet({_q(str(f))})")
 
     # --------------------------------------------------------------- checking
     def check_sql(self, sql: str) -> str:
@@ -156,6 +193,7 @@ class DataEngine:
     def fetch_df(self, sql: str, max_rows: int | None = None) -> pd.DataFrame:
         """Full (unmasked) result for local plotting. Never sent to the model."""
         sql = self.check_sql(sql)
+        self.refresh_results()
         cap = max_rows or self.config.limits.max_rows_plot
         with self._lock:
             cur = self._run(f"SELECT * FROM ({sql}) AS q LIMIT {cap + 1}")
@@ -166,6 +204,7 @@ class DataEngine:
 
     def query(self, sql: str, max_rows: int | None = None) -> QueryResult:
         sql = self.check_sql(sql)
+        self.refresh_results()
         cap = min(max_rows or self.config.limits.max_rows_returned, self.config.limits.max_rows_returned)
         with self._lock:
             if sql.lower().startswith(("describe", "show", "summarize", "explain")):
@@ -191,6 +230,7 @@ class DataEngine:
 
     # ---------------------------------------------------------- introspection
     def tables(self) -> list[dict[str, Any]]:
+        self.refresh_results()
         with self._lock:
             rows = self.con.execute(
                 """
