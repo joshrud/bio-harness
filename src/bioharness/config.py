@@ -61,6 +61,8 @@ class HarnessConfig:
     limits: Limits = field(default_factory=Limits)
     runs_dir: Path = Path("bioharness_runs")
     style: dict[str, Any] = field(default_factory=dict)
+    themes: dict[str, Any] = field(default_factory=dict)  # inline saved themes
+    themes_dir: Path = Path("bioharness_themes")
     path: Path | None = None
 
     @property
@@ -151,6 +153,16 @@ def load_config(path: Path | str | None = None) -> HarnessConfig:
     if not runs_dir.is_absolute():
         runs_dir = root / runs_dir
 
+    themes_dir = Path(raw.get("themes_dir") or "bioharness_themes").expanduser()
+    if not themes_dir.is_absolute():
+        themes_dir = root / themes_dir
+    style = raw.get("style") or {}
+    themes = raw.get("themes") or {}
+    if not isinstance(style, dict):
+        raise ConfigError("`style:` must be a mapping of style settings (see docs/plot-styling.md)")
+    if not isinstance(themes, dict):
+        raise ConfigError("`themes:` must map theme names to style settings")
+
     return HarnessConfig(
         root=root,
         project=str(raw.get("project") or root.name),
@@ -160,6 +172,8 @@ def load_config(path: Path | str | None = None) -> HarnessConfig:
         mask_columns=[c.lower() for c in (raw.get("mask_columns") or [])],
         limits=limits,
         runs_dir=runs_dir,
-        style=raw.get("style") or {},
+        style=style,
+        themes=themes,
+        themes_dir=themes_dir,
         path=cfg_path,
     )

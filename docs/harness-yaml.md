@@ -51,11 +51,20 @@ limits:
   plot_timeout_s: 120
   plot_memory_mb: 4096
 
-style:                              # figure defaults
+style:                              # figure defaults for this project (every key: docs/plot-styling.md)
   context: paper                    # paper | notebook | talk | poster
   font_scale: 1.2
   dpi: 300
-  palette: ["#0072B2", "#E69F00", "#009E73"]   # default: Okabe-Ito (colour-blind safe)
+  palette: okabe_ito                # a name, a list of colours, or {group: colour}; default Okabe-Ito
+  # journal: nature                 # preset palette, fonts, column width and dpi
+  # theme: lab                      # a saved theme (below or in bioharness_themes/)
+  # group_colors: {vehicle: grey}
+
+themes:                             # optional named styles; also saved as files by the assistant
+  lab:
+    description: Our default look
+    style: {journal: cell, palette: tol_bright, group_colors: {WT: black, KO: "#D55E00"}}
+themes_dir: bioharness_themes       # where save_theme writes project themes (commit it to share)
 
 runs_dir: bioharness_runs           # where figure folders go
 ```

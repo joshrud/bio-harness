@@ -19,10 +19,12 @@ from __future__ import annotations
 import ast
 import json
 import os
+import pprint
 import re
 import shutil
 import subprocess
 import sys
+import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -96,25 +98,48 @@ def _header(run_id: str, note: str) -> str:
     )
 
 
-def build_template_script(run_id: str, template: str, params: dict, style: dict, formats: list[str]) -> str:
+def _style_literal(style: dict) -> str:
+    """The resolved style as an editable Python dict (values are JSON-compatible, so repr is a literal)."""
+    return (
+        "# Figure style (resolved from journal / theme / harness.yaml / request). Edit and rerun to restyle.\n"
+        "STYLE = " + pprint.pformat(style, sort_dicts=False, width=110) + "\n"
+    )
+
+
+def _tweak_block(tweak_code: str | None) -> str:
+    if not tweak_code or not tweak_code.strip():
+        return ""
+    check_custom_code(tweak_code)
+    body = textwrap.indent(tweak_code.rstrip(), "    ")
+    return (
+        "\n# ---- tweak code (from the assistant): runs on the finished template figure ----\n"
+        "def tweak(fig, ax, df, summary, palette):\n" + body + "\n# ---- end tweak code ----\n"
+    )
+
+
+def build_template_script(run_id: str, template: str, params: dict, style: dict, formats: list[str],
+                          tweak_code: str | None = None) -> str:
     path = TEMPLATE_DIR / f"{template}.py"
     if template.startswith("_") or not path.exists():
         raise CodeRejected(f"Unknown template '{template}'. Available: {sorted(list_templates())}")
     common = (TEMPLATE_DIR / "_common.py").read_text()
     body = _strip_relative_import(path.read_text())
+    tweak = _tweak_block(tweak_code)
     return (
         _header(run_id, f"Template: {template}")
         + common
         + f"\n\n# --- template: {template} ---\n"
         + body
+        + tweak
         + "\n\n# --- run ---\n"
         + f"PARAMS = json.loads({json.dumps(json.dumps(params, indent=2))})\n"
-        + f"STYLE = json.loads({json.dumps(json.dumps(style))})\n"
+        + _style_literal(style)
         + f"FORMATS = {formats!r}\n\n"
         + 'if __name__ == "__main__":\n'
         + '    df = pd.read_parquet("data.parquet")\n'
         + "    palette = apply_style(STYLE)\n"
-        + "    fig, summary = plot(df, PARAMS, palette)\n"
+        + "    fig, summary = plot(df.copy(), PARAMS, palette)\n"
+        + ("    tweak(fig, CURRENT.get('ax') or fig.axes[0], df, summary, palette)\n" if tweak else "")
         + "    for fmt in FORMATS:\n"
         + "        save(fig, fmt)\n"
         + "    emit_summary(summary)\n"
@@ -150,7 +175,7 @@ def build_custom_script(run_id: str, code: str, style: dict, formats: list[str])
     return (
         _header(run_id, "Custom plotting code written by the assistant.")
         + common
-        + f"\nSTYLE = json.loads({json.dumps(json.dumps(style))})\n"
+        + "\n" + _style_literal(style)
         + f"FORMATS = {formats!r}\n\n"
         + 'df = pd.read_parquet("data.parquet")\n'
         + "palette = apply_style(STYLE)\n"
@@ -161,6 +186,9 @@ def build_custom_script(run_id: str, code: str, style: dict, formats: list[str])
         + 'fig = globals().get("fig") or plt.gcf()\n'
         + "if not fig.axes:\n"
         + '    raise SystemExit("The code did not draw anything.")\n'
+        + "if len(fig.axes) == 1:  # style settings for a single panel (limits, ticks, legend, panel label)\n"
+        + "    style_axes(fig, fig.axes[0])\n"
+        + "    panel_label(fig, fig.axes[0])\n"
         + "for fmt in FORMATS:\n"
         + "    save(fig, fmt)\n"
         + "emit_summary(summary)\n"
