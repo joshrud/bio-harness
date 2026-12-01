@@ -9,9 +9,11 @@ PARAMS = {
     "feature": "required: column identifying features (e.g. gene)",
     "value": "required: numeric column",
     "hue": "optional: sample-level column to colour by (e.g. treatment)",
+    "hue_order": "optional: list giving the order of hue groups (legend and colours), e.g. [\"untreated\", \"treated\"]",
     "style": "optional: sample-level column for marker shape (e.g. batch)",
     "scale": "scale features to unit variance (default true)",
     "top_variable": "use only the N most variable features (default all)",
+    "components": "which two PCs to plot, e.g. [1, 3] (default [1, 2])",
     "label": "label points with sample ids (default false)",
     "title": "optional title",
 }
@@ -34,28 +36,33 @@ def plot(df, p, palette):
         X = X / m.values.std(axis=0, ddof=1)
     U, S, Vt = np.linalg.svd(X, full_matrices=False)
     var = S**2 / (S**2).sum()
-    pcs = pd.DataFrame(U[:, :2] * S[:2], index=m.index, columns=["PC1", "PC2"])
+    i, j = [int(k) - 1 for k in p.get("components", [1, 2])]
+    if max(i, j) >= len(S):
+        raise SystemExit(f"Only {len(S)} components available.")
+    a, b = f"PC{i + 1}", f"PC{j + 1}"
+    pcs = pd.DataFrame({a: U[:, i] * S[i], b: U[:, j] * S[j]}, index=m.index)
     meta_cols = [c for c in (hue, sty) if c]
     if meta_cols:
         meta = df.drop_duplicates(s).set_index(s)[meta_cols]
         pcs = pcs.join(meta)
     summary.update({"samples": int(m.shape[0]), "features": int(m.shape[1]), "variance_explained": [round(float(x), 4) for x in var[:5]]})
-    fig, ax = plt.subplots(figsize=(5.5, 4.8))
-    kw = dict(data=pcs.reset_index(), x="PC1", y="PC2", ax=ax, s=60, edgecolor="white", linewidth=0.5)
+    fig, ax = plt.subplots(figsize=fig_size(5.5, 4.8))
+    data = pcs.reset_index()
+    kw = dict(data=data, x=a, y=b, ax=ax, s=point_area(60), alpha=point_alpha(1.0), edgecolor="white", linewidth=0.5)
     if hue:
-        levels = ordered(pcs[hue].astype(str))
-        kw["data"][hue] = kw["data"][hue].astype(str)
-        kw.update(hue=hue, hue_order=levels, palette=palette[: len(levels)])
+        data[hue] = data[hue].astype(str)
+        levels = ordered(data[hue], p.get("hue_order"))
+        kw.update(hue=hue, hue_order=levels, palette=colors_for(levels))
     else:
-        kw.update(color=palette[0])
+        kw.update(color=colors_for(["samples"])[0])
     if sty:
         kw.update(style=sty)
     sns.scatterplot(**kw)
-    if p.get("label"):
-        for idx, r in pcs.iterrows():
-            ax.annotate(str(idx), (r["PC1"], r["PC2"]), fontsize=7, xytext=(3, 3), textcoords="offset points")
-    ax.set_xlabel(f"PC1 ({var[0]:.1%})")
-    ax.set_ylabel(f"PC2 ({var[1]:.1%})")
+    ax.set_xlabel(f"{a} ({var[i]:.1%})")
+    ax.set_ylabel(f"{b} ({var[j]:.1%})")
     if hue or sty:
-        ax.legend(frameon=False, bbox_to_anchor=(1.01, 1), loc="upper left")
+        place_legend(ax)
+    if p.get("label"):
+        ax.margins(x=0.18, y=0.1)  # room so labels near the edge stay inside the axes, clear of the legend
+        label_points(ax, pcs[a], pcs[b], pcs.index)
     return finish(fig, ax, p, summary)

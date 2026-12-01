@@ -13,7 +13,7 @@ It ships:
 | Piece | What it does |
 |---|---|
 | `bioharness-data` MCP server | Read-only SQL over your files and databases via DuckDB: CSV/TSV/Parquet/JSON folders, DuckDB, SQLite, Postgres, MySQL and the **Benchling data warehouse**. Schema browsing, profiling, fuzzy column search, your data dictionary. |
-| `bioharness-plot` MCP server | Figures from a query plus a template (box/violin, bar, line, scatter, heatmap, volcano, PCA) or sandboxed custom code. Shows n per group, missing data dropped and stats, and returns the image so the assistant can check its own work. |
+| `bioharness-plot` MCP server | Figures from a query plus a template (box/violin, bar, line, scatter, heatmap, volcano, PCA) or sandboxed custom code. Shows n per group, missing data dropped and stats, and returns the image so the assistant can check its own work. Full styling: journal presets (Nature, Science, Cell, PNAS, PLOS, NEJM, Lancet ...), colour-blind-safe palettes with an automatic colour-vision check, exact group colours, sizes in mm, fonts, axes, legends, panel letters, raw matplotlib settings, saved lab themes, and restyling an existing figure without re-querying. See [plot styling](docs/plot-styling.md). |
 | `bioharness-provenance` MCP server | One folder per figure: SQL, data snapshot, script, package versions and hashes. List, export as a zip, re-verify, and detect when the underlying data has changed. |
 | `bio-analyst` opencode agent | A system prompt and permissions tuned for careful analysis: orient on the schema, ask when a request is ambiguous, prefer templates, check n and tests before answering. |
 | `bioharness` CLI | `demo`, `init`, `check`, `runs`, `rerun`, `mcp-config`. |
@@ -36,6 +36,8 @@ Then try:
 - *Volcano plot of the drug A results, label the top 10 genes*
 - *PCA of all samples coloured by treatment, shaped by batch*
 - *Compare reporter signal across plasmids with and without LPS* (this one uses the Benchling mock)
+- *Make that boxplot Nature style, double column, vehicle in grey, and save it as my lab theme*
+- *Is this figure readable for colour-blind reviewers?*
 
 Figures land in `bioharness_runs/<run id>/`.
 
