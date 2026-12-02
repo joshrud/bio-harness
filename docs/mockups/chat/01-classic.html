@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat with figure artifacts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("Compare gut diversity between healthy, Crohn's and UC. I want something I can put in a paper.")
++CH.a(`<p>Crohn's patients have clearly lower gut diversity than healthy controls, and UC sits in between.</p>`+CH.art({fig:"box",attrs:'data-set="shannon"',title:"Shannon diversity by diagnosis",ver:"v1"})+`<p>Each group has 10 stool samples. I left out 2 samples with too few reads; you can see which in the activity log. The difference between healthy and Crohn's holds after correcting for multiple comparisons (q = 0.0004).</p>`,"Read 2 datasets · 5 steps")
++CH.u("Which bacteria drive that difference?")
++CH.a(`<p>Mostly two shifts: <b>Escherichia</b> rises five- to ten-fold in Crohn's, while <b>Faecalibacterium</b>, usually a marker of a healthy gut, almost disappears.</p>`+CH.art({fig:"taxa",title:"Top genera, healthy vs Crohn's",ver:"v1",h:230}),"Read 1 dataset · 3 steps");
+CH.render("01-classic",CH.app("",[CH.sidebar({active:"Shannon diversity by diagnosis",recent:["Shannon diversity by diagnosis","KRAS variants for target review","Plate 42 ELISA, IC50","Flow donor 7 gating","Proteomics KO panel","BX-201 CRP by dose"]}),CH.main(CH.header("Shannon diversity by diagnosis","IBD cohort · 3 datasets"),m)]));
+
+}
+</script></body></html>

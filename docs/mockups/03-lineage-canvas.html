@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lineage canvas mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* IDEA a flow canvas: tables, queries and figures are nodes; lineage is literally drawn */
+:root{color-scheme:light;--bg:#e7ebe2;--dot:#c3cbbc;--ink:#18211b;--muted:#5d6a60;--card:#fff;--tab:#2f6f4f;--q:#7048e8;--fig:#e8590c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+.stage{position:relative;height:840px;background:radial-gradient(var(--dot) 1.2px,transparent 1.3px) 0 0/22px 22px;overflow:hidden}
+.bar{position:absolute;left:20px;top:16px;right:20px;display:flex;gap:10px;align-items:center}
+.bar h1{font:700 22px "Space Grotesk";margin:0 12px 0 0}
+.chip{background:#fff;border:1px solid #cfd6c9;border-radius:8px;padding:6px 10px;font-size:13px}
+.sp{flex:1}
+svg.wires{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;background:var(--card);border-radius:12px;border:1px solid #cfd6c9;box-shadow:0 1px 0 #0000000d;padding:10px 12px}
+.node h3{margin:0 0 4px;font:600 15px "Space Grotesk";display:flex;gap:8px;align-items:center}
+.node h3 i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.node small{color:var(--muted);font-size:12px}
+.t h3 i{background:var(--tab)}.qn h3 i{background:var(--q)}.f h3 i{background:var(--fig)}
+.cols{font:12px/1.7 "JetBrains Mono",monospace;color:#3b4a40;margin-top:6px}
+.cols span{display:block}.cols b{font-weight:400;color:var(--tab)}
+.qn pre{margin:6px 0 0;font:12px/1.5 "JetBrains Mono",monospace;background:#f4f1fe;border-radius:6px;padding:8px;color:#3b2a85;white-space:pre-wrap}
+.f{--fink:#18211b;--f1:#8a948c;--f2:#e8590c;--f3:#2f6f4f}
+.f .fig{height:190px;margin-top:6px}
+.f.sel{outline:3px solid var(--fig);outline-offset:2px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;margin-right:4px}
+.ok{background:#e6f4ea;color:#2b6a3f}.warn{background:#fff0e0;color:#b34700}
+.prompt{position:absolute;left:300px;bottom:24px;width:560px;background:#18211b;color:#fff;border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;box-shadow:0 10px 30px #18211b40}
+.prompt .ctx{font-size:12px;background:#ffffff1f;border-radius:6px;padding:4px 8px;white-space:nowrap}
+.prompt input{background:transparent;border:0;color:#fff;font:15px Inter;outline:none}
+.prompt button{background:var(--fig);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600}
+.mini{position:absolute;right:20px;bottom:24px;width:170px;height:110px;background:#fff;border:1px solid #cfd6c9;border-radius:10px}
+.legend{position:absolute;left:20px;bottom:28px;font-size:12px;color:var(--muted);display:flex;gap:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style></head><body>
+<div class="stage">
+ <div class="bar"><h1>il6-drug-a</h1><span class="chip">Lineage view</span><span class="chip">12 nodes</span><span class="sp"></span><span class="chip">Auto-layout</span><span class="chip">Share</span></div>
+ <svg class="wires" viewBox="0 0 1280 840" preserveAspectRatio="none">
+  <g fill="none" stroke-width="2.4">
+   <path d="M250 190 C 320 190, 320 300, 390 300" stroke="#2f6f4f"/>
+   <path d="M250 470 C 320 470, 320 330, 390 330" stroke="#2f6f4f"/>
+   <path d="M250 640 C 320 640, 320 620, 390 620" stroke="#2f6f4f"/>
+   <path d="M690 310 C 760 310, 760 190, 820 190" stroke="#7048e8"/>
+   <path d="M690 330 C 760 330, 760 450, 820 450" stroke="#7048e8"/>
+   <path d="M690 620 C 760 620, 760 650, 820 650" stroke="#7048e8" stroke-dasharray="5 5"/>
+   <path d="M1110 190 C 1150 190, 1150 120, 1170 120" stroke="#e8590c"/>
+  </g>
+ </svg>
+ <div class="node t" style="left:30px;top:120px;width:220px"><h3><i></i>samples.csv</h3><small>36 rows · 9 cols · file</small><div class="cols"><span><b>sample_id</b> → join</span><span>treatment · dose_um</span><span>timepoint_h · batch</span></div></div>
+ <div class="node t" style="left:30px;top:410px;width:220px"><h3><i></i>expression.csv</h3><small>540 rows · long format</small><div class="cols"><span><b>sample_id</b> → join</span><span>gene · log2_cpm</span></div></div>
+ <div class="node t" style="left:30px;top:580px;width:220px"><h3><i></i>de_results.csv</h3><small>274 rows · DESeq2 output</small><div class="cols"><span>gene · log2_fold_change</span><span>pvalue · padj</span></div></div>
+ <div class="node qn" style="left:390px;top:250px;width:300px"><h3><i></i>IL6 at 24 h</h3><small>18 rows · 4 ms · read-only</small><pre>SELECT s.treatment, e.log2_cpm
+FROM expression e
+JOIN samples s USING (sample_id)
+WHERE e.gene='IL6'
+  AND s.timepoint_h=24</pre></div>
+ <div class="node qn" style="left:390px;top:570px;width:300px"><h3><i></i>drug A contrast</h3><small>274 rows · padj &lt; 0.05 flagged</small><pre>SELECT * FROM de_results
+WHERE contrast='drug_a_vs_vehicle_24h'</pre></div>
+ <div class="node f sel" style="left:820px;top:80px;width:290px"><h3><i></i>Boxplot · v3</h3><span class="tag ok">checks passed</span><span class="tag ok">CVD safe</span><div class="fig" data-fig="box" data-w="270" data-h="190" data-ns="0"></div></div>
+ <div class="node f" style="left:820px;top:370px;width:290px"><h3><i></i>Violin · draft</h3><span class="tag warn">n = 6, violin may mislead</span><div class="fig" data-fig="box" data-violin="1" data-w="270" data-h="160" data-ns="0" data-p="0" style="height:160px"></div></div>
+ <div class="node f" style="left:820px;top:585px;width:290px"><h3><i></i>Volcano · top 10</h3><span class="tag warn">stale · de_results changed</span><div class="fig" data-fig="volcano" data-w="270" data-h="110" style="height:110px"></div></div>
+ <div class="node" style="left:1170px;top:96px;width:96px;text-align:center"><h3 style="justify-content:center">PDF</h3><small>Nature 89 mm</small></div>
+ <div class="legend"><span><i style="background:#2f6f4f"></i>Table</span><span><i style="background:#7048e8"></i>Query</span><span><i style="background:#e8590c"></i>Figure</span></div>
+ <div class="prompt"><span class="ctx">Boxplot · v3</span><input id="p" value="Branch this and colour points by batch"><button>Run</button></div>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("03-lineage-canvas")</script>
+</body></html>

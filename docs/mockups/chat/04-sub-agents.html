@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sub-agent threads</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("Pull together everything we have on IL23R: the GWAS hit, expression in biopsies, and whether patients with the risk variant do worse")
++CH.a(`<p>This needs three separate pieces of work, so I've started a helper for each. You can open any of them on the left or below.</p>`+CH.agents([["Genetics helper · GWAS signal at IL23R","","done · 1 figure"],["Expression helper · IL23R in biopsies","","done · 1 figure"],["Outcomes helper · time to surgery by genotype","run","working · step 4 of 6"]])+`<p>So far: IL23R is one of the strongest hits in the cohort GWAS (p = 3 × 10⁻¹²), and its expression is higher in inflamed tissue.</p>`+CH.art({fig:"manhattan",title:"GWAS, IL23R region highlighted",ver:"from Genetics helper",h:220}),"3 helpers started");
+const th=`<div class="kh">Outcomes helper · started 3:02</div>`+`<div class="mu" style="font-size:13.5px">Compare time to first surgery between carriers and non-carriers of rs11209026</div>`+`<div style="font:14.5px/1.55 var(--serif)">Joining genotypes to the clinical follow-up table. 1,912 patients have both. Carriers: 214.</div>`+CH.log([["3:02","Read genotype calls","cohort.vcf · 1 variant"],["3:03","Read clinical follow-up","REDCap export · 2,104 patients"],["3:03","Matched patients across the two","1,912 matched"],["3:04","Fitting survival curves…","in progress"]])+`<div class="chips"><span>Stop helper</span><span>Message this helper</span></div>`;
+CH.render("04-sub-agents",CH.app("wp",[CH.sidebar({active:"IL23R evidence pack",recent:["IL23R evidence pack","Shannon diversity by diagnosis","KRAS variants for target review","Plate 42 ELISA, IC50"],agents:[["Genetics helper","done","✓"],["Expression helper","done","✓"],["Outcomes helper","run","4/6"]]}),CH.main(CH.header("IL23R evidence pack","3 helpers"),m),CH.panel(["Outcomes helper","Activity"],"Outcomes helper",th)]));
+
+}
+</script></body></html>

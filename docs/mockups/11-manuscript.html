@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manuscript composer mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA a journal page proof: lettered panels assembled on a real page, legend and methods drafted from provenance */
+:root{color-scheme:light;--desk:#d9dde3;--ink:#1b1e24;--muted:#626a76;--line:#d6dae0;--acc:#a61e4d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+.stage{display:grid;grid-template-columns:230px 1fr 330px;gap:20px;padding:20px;min-height:880px}
+.side{background:#fff;border-radius:10px;padding:14px}
+.side h2{font-size:13px;font-weight:600;margin:0 0 10px}
+.pl{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;font-size:13px}
+.pl b{width:22px;height:22px;border-radius:4px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px}
+.pl.on{background:#fbeff3}.pl.on b{background:var(--acc)}
+.pl small{display:block;color:var(--muted);font-size:11.5px}
+.lay{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 16px}
+.lay i{height:40px;border:1.5px solid var(--line);border-radius:4px;background:linear-gradient(var(--line),var(--line)) center/1.5px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1.5px no-repeat}
+.lay i.on{border-color:var(--acc)}
+.page{background:#fff;box-shadow:0 2px 10px #0002;padding:34px 40px;font-family:"Source Serif 4",serif;--ffont:Arial,sans-serif;--ffs:11;--fink:#111;--f1:#8a8f98;--f2:#a61e4d;--f3:#1f5fa8}
+.page .hd{font:12px Inter;color:var(--muted);display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+.p{position:relative}.p .fig{height:220px}
+.p::before{content:attr(data-l);position:absolute;left:-6px;top:-4px;font:700 18px Arial,sans-serif}
+.p.on{outline:2px solid var(--acc);outline-offset:4px;border-radius:2px}
+.cmt{position:absolute;right:-8px;top:-14px;background:var(--acc);color:#fff;font:500 12px Inter;border-radius:12px 12px 12px 2px;padding:4px 10px;max-width:250px}
+.leg{font-size:13.5px;line-height:1.5;margin-top:14px}
+.leg b{font-weight:600}
+.r h3{font:600 13px Inter;margin:0 0 6px}
+.r textarea{width:100%;height:220px;font:13.5px/1.5 "Source Serif 4",serif;border:1px solid var(--line);border-radius:6px;padding:8px}
+.r .m{font:13px/1.5 "Source Serif 4",serif;background:#f6f7f9;border-radius:6px;padding:8px 10px;margin-bottom:12px}
+.r button{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#fff;font:500 13px Inter;margin-top:6px}
+.r .go{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ask{display:flex;gap:6px;margin:12px 0}.ask input{flex:1;font:14px Inter;border:1px solid var(--line);border-radius:8px;padding:8px}
+</style></head><body>
+<div class="stage">
+ <aside class="side"><h2>Figure 3 · panels</h2>
+  <div class="pl"><b>a</b><div>GWAS, IBD cases vs controls<small>PLINK 2 · 412k SNPs</small></div></div>
+  <div class="pl on"><b>b</b><div>Gut genera by diagnosis<small>16S · Kraken2 · 214 samples</small></div></div>
+  <div class="pl"><b>c</b><div>Shannon diversity<small>vegan-equivalent · Wilcoxon</small></div></div>
+  <div class="pl"><b>d</b><div>IFNγ+ CD4 T cells<small>FCS · 12-colour panel</small></div></div>
+  <h2 style="margin-top:16px">Layout</h2><div class="lay"><i class="on"></i><i></i><i></i></div>
+  <h2>Page</h2><div class="pl">Nature · 183 mm double column</div><div class="pl">Arial 7 pt · 0.5 pt lines</div>
+ </aside>
+ <main class="page"><div class="hd"><span>Figure 3 · IBD multi-omics</span><span>183 × 160 mm · 300 dpi</span></div>
+  <div class="grid">
+   <div class="p" data-l="a"><div class="fig" data-fig="manhattan" data-w="380" data-h="220"></div></div>
+   <div class="p on" data-l="b"><div class="fig" data-fig="taxa" data-w="380" data-h="220"></div><div class="cmt">Josh: order genera by mean abundance, not alphabetically</div></div>
+   <div class="p" data-l="c"><div class="fig" data-fig="box" data-set="shannon" data-w="380" data-h="220"></div></div>
+   <div class="p" data-l="d"><div class="fig" data-fig="flow" data-w="380" data-h="220"></div></div>
+  </div>
+  <p class="leg"><b>Figure 3 | Genetic, microbial and immune signals in IBD.</b> <b>a</b>, Genome-wide association of 412,318 SNPs with IBD (2,104 cases, 3,880 controls); dashed line, p = 5×10⁻⁸. <b>b</b>, Relative abundance of the six most abundant genera in 12 representative stool samples. <b>c</b>, Shannon diversity by diagnosis (n = 10 per group); two-sided Wilcoxon test, BH-adjusted. <b>d</b>, IFNγ-producing CD4+ T cells after PMA/ionomycin stimulation, donor 7.</p>
+ </main>
+ <aside class="side r"><h3>Legend draft</h3><textarea id="leg">Every n, test and threshold above was filled in from the run records, not typed by the model. Edit freely; numbers stay linked.</textarea>
+  <h3 style="margin-top:12px">Methods, drafted</h3><div class="m">Associations were tested with PLINK 2.0 logistic regression adjusting for 10 PCs. Taxonomic profiles came from Kraken2 (standard DB, 2026-06) and were rarefied to 10,000 reads…</div>
+  <div class="ask"><input id="a" value="Make panel c a violin and match colours to b"></div>
+  <button class="go">Export figure + source data</button><button>Export all provenance (zip)</button></aside>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("11-manuscript")</script>
+</body></html>

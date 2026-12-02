@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report artifact</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("Write up the interim efficacy results for Friday's governance meeting: survival, subgroups and the main caveat")
++CH.a(`<p>I've drafted a two-page summary from the figures we made today. Every number in it links back to the step that produced it.</p><div class="art"><div class="arth"><span class="ic">Doc</span><b>BX-201 interim efficacy<small>2 pages · 2 figures · open on the right</small></b><span class="sv">✓ Saved to session</span></div></div><p>One caveat I added: the PD-L1 below 50% subgroup crosses 1 at its upper bound, so the summary says “consistent direction” rather than “benefit in all subgroups”.</p>`,"Used 4 artifacts · 3 steps");
+const doc=`<div style="font:15px/1.6 var(--serif);padding:4px 10px">
+<div style="font:600 12px var(--sans);color:var(--acc)">Interim efficacy · draft for governance, 5 Dec</div>
+<h2 style="font:600 26px/1.15 var(--serif);margin:4px 0 10px">Biomarker-positive patients live more than twice as long on BX-201</h2>
+<p style="margin:0 0 10px">Among 240 patients with a biomarker result, median overall survival was 26.1 months for biomarker-positive patients and 11.8 months for biomarker-negative patients (hazard ratio 0.42, 95% CI 0.29 to 0.61).</p>
+<div class="fig" data-fig="km" data-w="510" data-h="250" style="height:250px"></div>
+<p style="font:12.5px var(--sans);color:var(--muted);margin:4px 0 12px">Figure 1. Overall survival, ITT population, data cut 15 Nov 2026.</p>
+<h3 style="font:600 18px var(--serif);margin:0 0 6px">Consistent across subgroups</h3>
+<div class="fig" data-fig="forest" data-w="510" data-h="190" style="height:190px"></div></div>
+<div class="chips"><span class="on">Export Word</span><span>PDF</span><span>Slides</span><span>Share link</span></div>`;
+CH.render("13-report",CH.app("wbig",[CH.sidebar({active:"Interim efficacy write-up",pinned:["BX-201 topline figures"],recent:["Interim efficacy write-up","OS by biomarker, ITT","Forest plot by subgroup","CRP by dose, week 12"]}),CH.main(CH.header("Interim efficacy write-up","BX-201"),m),CH.panel(["BX-201 interim efficacy"],"BX-201 interim efficacy",doc)]));
+
+}
+</script></body></html>

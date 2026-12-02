@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setup wizard mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* IDEA a guided first run: connect, describe, ask. The dictionary step is the heart because it drives answer quality */
+:root{color-scheme:light;--sky:#4fb3e8;--ink:#10223a;--muted:#5b6b80;--line:#dbe4ee;--acc:#ff7a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+.stage{min-height:860px}
+.band{background:var(--sky);color:#fff;padding:26px 44px 70px}
+.band h1{font:700 40px/1.05 Outfit;margin:0 0 6px}
+.band p{margin:0;font-size:16px;opacity:.95}
+.steps{display:flex;gap:10px;margin-top:22px}
+.steps div{flex:1;background:#ffffff2e;border-radius:10px;padding:10px 14px;font:600 15px Outfit;display:flex;gap:10px;align-items:center}
+.steps i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--sky);display:grid;place-items:center;font-size:13px}
+.steps .done i{background:var(--ink);color:#fff}
+.steps .cur{background:#fff;color:var(--ink)}
+.steps .cur i{background:var(--acc);color:#fff}
+.wrap{display:grid;grid-template-columns:300px 1fr;gap:26px;padding:0 44px;margin-top:-44px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 4px 14px #10223a14}
+.panel h2{font:600 18px Outfit;margin:0 0 10px}
+.src{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.src b{display:block;font-weight:600}.src small{color:var(--muted)}
+.src .ic{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font:600 12px Outfit;color:#fff;flex:none}
+.src .tick{margin-left:auto;color:#2b8a3e;font-weight:700}
+.addm{display:grid;grid-template-columns:1fr 1fr;font-size:12px;gap:6px;margin-top:10px}
+.addm span{border:1px dashed #b5c3d3;border-radius:8px;padding:7px;text-align:center;font-size:12.5px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td code{font:12.5px "JetBrains Mono",monospace;background:#f1f5f9;padding:1px 5px;border-radius:4px}
+td input{font:13.5px Inter;border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+.draft{background:#fff8f1}
+.tg{display:inline-block;width:34px;height:20px;border-radius:10px;background:#cbd5e1;position:relative}
+.tg::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px}
+.tg.on{background:#e03131}.tg.on::after{left:16px}
+.note{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.foot button{font:600 15px Outfit;border-radius:10px;padding:10px 20px;border:1px solid var(--line);background:#fff}
+.foot .go{background:var(--acc);border-color:var(--acc);color:#fff}
+.pre{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.pre h3{font:600 15px Outfit;margin:0 0 6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{background:#eaf6fd;color:#0b5f8a;border-radius:999px;padding:5px 12px;font-size:13px}
+</style></head><body>
+<div class="stage">
+ <div class="band"><h1>Set up your project</h1><p>Three steps. Nothing is copied off your machine and the assistant only ever reads.</p>
+  <div class="steps"><div class="done"><i>✓</i>Connect data</div><div class="cur"><i>2</i>Describe your columns</div><div><i>3</i>Ask your first question</div></div></div>
+ <div class="wrap">
+  <div class="panel"><h2>Connected</h2>
+   <div class="src"><span class="ic" style="background:#2f9e44">CSV</span><div><b>./data folder</b><small>4 files · 888 rows</small></div><span class="tick">✓</span></div>
+   <div class="src"><span class="ic" style="background:#1c7ed6">BL</span><div><b>Benchling warehouse</b><small>read-only · 6 tables</small></div><span class="tick">✓</span></div>
+   <div class="src"><span class="ic" style="background:#868e96">PG</span><div><b>Lab Postgres</b><small>checking credentials…</small></div><span style="margin-left:auto;color:var(--muted)">…</span></div>
+   <div class="addm"><span>+ VCF / BCF</span><span>+ BAM stats</span><span>+ MaxQuant / mzTab</span><span>+ FCS (flow)</span><span>+ Kraken2 / BIOM</span><span>+ AnnData .h5ad</span><span>+ CDISC SDTM / ADaM</span><span>+ REDCap</span><span>+ Plate reader</span><span>+ Postgres / Snowflake</span></div>
+  </div>
+  <div class="panel"><h2>samples.csv · check what we guessed</h2>
+   <table><tr><th>Column</th><th>Type</th><th>Meaning (drafted from the values)</th><th>Unit</th><th>Hide from AI</th></tr>
+    <tr><td><code>treatment</code></td><td>3 levels</td><td><input value="Compound given: vehicle (DMSO), drug_a, drug_b"></td><td>–</td><td><span class="tg"></span></td></tr>
+    <tr class="draft"><td><code>dose_um</code></td><td>number</td><td><input value="Dose of compound"></td><td><input value="µM" style="width:60px"></td><td><span class="tg"></span></td></tr>
+    <tr><td><code>timepoint_h</code></td><td>6, 24</td><td><input value="Hours after treatment"></td><td>h</td><td><span class="tg"></span></td></tr>
+    <tr class="draft"><td><code>batch</code></td><td>B1, B2</td><td><input value="Library prep batch"></td><td>–</td><td><span class="tg"></span></td></tr>
+    <tr><td><code>donor_name</code></td><td>text</td><td><input value="Donor identifier, personal data"></td><td>–</td><td><span class="tg on"></span></td></tr>
+    <tr><td><code>viability_pct</code></td><td>number</td><td><input value="Cell viability at harvest"></td><td>%</td><td><span class="tg"></span></td></tr>
+   </table>
+   <div class="note">Shaded rows are guesses we are less sure of. This becomes <code style="font:12px JetBrains Mono">harness.yaml</code>, which you can edit later.</div>
+   <div class="pre"><h3>Questions it will be ready for</h3><div class="chips"><span>IL6 by treatment at 24 h</span><span>PCA coloured by treatment, shaped by batch</span><span>Viability vs dose with IC50</span><span>Reporter signal ± LPS</span><span>Join to the variant calls by donor</span></div></div>
+   <div class="foot"><button>Back</button><span style="color:var(--muted)">4 of 4 files described</span><button class="go">Save and continue</button></div>
+  </div>
+ </div>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("08-setup-wizard")</script>
+</body></html>

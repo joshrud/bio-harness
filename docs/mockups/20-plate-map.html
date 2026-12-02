@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plate map mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA the 96-well plate itself is the selector: drag across wells, then ask about them */
+:root{color-scheme:light;--bg:#eef1f4;--ink:#17202a;--muted:#5e6b78;--line:#d3dae1;--acc:#e8590c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Rubik,system-ui,sans-serif}
+.stage{display:grid;grid-template-columns:220px 1fr 360px;gap:20px;padding:22px;min-height:860px}
+.list{background:#fff;border-radius:12px;padding:14px}
+.list h2{font:600 13px Rubik;color:var(--muted);margin:0 0 8px}
+.pl{padding:8px 10px;border-radius:8px;margin-bottom:4px}
+.pl b{display:block;font-weight:500}.pl small{color:var(--muted)}
+.pl.on{background:#fff4e6;outline:1.5px solid var(--acc)}
+.mid h1{font:700 30px/1.1 Rubik;margin:2px 0 4px;letter-spacing:-.01em}
+.mid .sub{color:var(--muted);margin:0 0 14px}
+.plate{background:linear-gradient(#fbfcfd,#e9edf1);border:1px solid #c3ccd5;border-radius:18px 18px 18px 40px;padding:16px 18px 18px 14px;box-shadow:0 1px 0 #fff inset,0 8px 18px #17202a1c}
+.pg{display:grid;grid-template-columns:22px repeat(12,1fr);gap:7px;align-items:center}
+.pg span{font-size:12px;color:var(--muted);text-align:center;font-weight:500}
+.w{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 2px 3px #0003;position:relative}
+.w.s::after{content:"";position:absolute;inset:-4px;border:2.5px solid var(--acc);border-radius:50%}
+.lg{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--muted)}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.sel{margin-top:12px;background:#fff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.sel b{color:var(--acc)}
+.r{display:flex;flex-direction:column;gap:12px}
+.cardr{background:#fff;border-radius:12px;padding:12px 14px;--f1:#9aa5b1;--f2:#e8590c;--f3:#1c7ed6}
+.cardr h3{font:600 15px Rubik;margin:0 0 4px}
+.cardr .fig{height:240px}
+.u{background:var(--ink);color:#fff;border-radius:12px 12px 2px 12px;padding:9px 12px}
+.a{background:#fff;border-radius:12px 12px 12px 2px;padding:9px 12px}
+.inp{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:3px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style></head><body>
+<div class="stage">
+ <aside class="list"><h2>Plates · this week</h2>
+  <div class="pl on"><b>PLT-0042 · ELISA IL6</b><small>SpectraMax · today 09:14</small></div>
+  <div class="pl"><b>PLT-0041 · CellTiter-Glo</b><small>viability · yesterday</small></div>
+  <div class="pl"><b>PLT-0040 · qPCR IL6/GAPDH</b><small>384 → 96 view · Mon</small></div>
+  <div class="pl"><b>PLT-0039 · luciferase</b><small>Benchling result table</small></div>
+  <h2 style="margin-top:16px">Layout source</h2><div class="pl"><small>plate_layout.csv from the Benchling entry, matched by barcode</small></div>
+ </aside>
+ <main class="mid"><h1>PLT-0042 · IL6 ELISA</h1><p class="sub">Standard curve in column 1–2, 7-point drug A titration in duplicate, LPS-stimulated</p>
+  <div class="plate"><div class="pg" id="pg"></div></div>
+  <div class="lg"><span><i style="background:#adb5bd"></i>Standards</span><span><i style="background:#1c7ed6"></i>Drug A, darker = higher dose</span><span><i style="background:#f08c00"></i>LPS only</span><span><i style="background:#fff;border:1px solid #adb5bd"></i>Blank</span><span><i style="background:#e03131"></i>Flagged: CV &gt; 20%</span></div>
+  <div class="sel">Selected: <b>24 wells</b> · rows C–D, columns 3–12 + LPS controls · drag to change</div>
+ </main>
+ <aside class="r">
+  <div class="u">Fit a 4PL to the standards, then IC50 of drug A on IL6 from these wells</div>
+  <div class="a">Standards fit well (R² 0.998, LLOQ 3.1 pg/mL). Drug A IC50 is <b>2.1 µM</b> (95% CI 1.6 to 2.8). Well D7 has CV 27% between duplicates; I kept it and marked it.</div>
+  <div class="cardr"><h3>IL6 vs drug A, % of LPS</h3><div class="fig" data-fig="line" data-ylab="IL6, % of LPS" data-w="330" data-h="240"></div>
+   <table><tr><td>Top / bottom</td><td>100 / 4 %</td></tr><tr><td>Hill slope</td><td>1.3</td></tr><tr><td>Wells used</td><td>24 of 24</td></tr></table></div>
+  <div class="inp">Compare with yesterday's viability plate…</div>
+ </aside>
+</div>
+<script src="assets/bh.js"></script><script>
+{const rows="ABCDEFGH",sel=(r,c)=>(r==="C"||r==="D")&&c>=3;let h='<span></span>'+Array.from({length:12},(_,i)=>`<span>${i+1}</span>`).join('');
+for(const r of rows){h+=`<span>${r}</span>`;for(let c=1;c<=12;c++){let col;if(c<=2)col=`hsl(210 8% ${85-rows.indexOf(r)*6}%)`;else if(r==="G"||r==="H"){col=c%2?"#f08c00":"#fff";}else{const d=(c-3)/9;col=`hsl(212 75% ${82-d*48}%)`;}
+ if(r==="D"&&c===7)col="#e03131";h+=`<div class="w${sel(r,c)?" s":""}" style="background:${col}${col==="#fff"?";border:1px solid #c3ccd5":""}"></div>`;}}
+document.getElementById("pg").innerHTML=h;}
+BH.init("20-plate-map")</script>
+</body></html>

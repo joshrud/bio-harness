@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect data in chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("I have a spreadsheet of ELISA results from three plates. Can you take a look?")
++CH.a(`<p>Sure. Drop the file here or pick where it lives.</p><div class="art"><div class="artb" style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px;font:14px var(--sans)"><div style="border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;padding:22px;text-align:center;color:var(--muted)"><div><b style="color:var(--ink)">Drop files here</b><br>Excel, CSV, plate reader exports, FCS, VCF, FASTQ summaries…</div></div><div style="display:flex;flex-direction:column;gap:6px">${["Benchling","Shared drive","REDCap","Lab database","S3 / cloud bucket"].map(x=>`<span class="hb">${x}</span>`).join("")}</div></div></div>`)
++`<div class="mu">📎 ELISA_plates_40-42.xlsx</div>`
++CH.a(`<p>Got it. I found <b>3 sheets, 288 wells</b> and a plate layout on the last sheet. Before I plot anything, does this look right?</p><div class="art"><div class="arth"><span class="ic">✓</span><b>What I understood</b><span class="sv" style="color:var(--muted)">edit anything</span></div><div class="artb" style="font-size:13.5px"><table style="width:100%;border-collapse:collapse">${[["OD450","Absorbance at 450 nm","number"],["Well","A1 to H12, 96-well","position"],["Sample","Standard, blank, or sample ID","category"],["Conc_ug","Drug A concentration","µM, I assumed"],["Rep","Duplicate number","1 or 2"]].map(r=>`<tr><td style="padding:5px 0;border-bottom:1px solid var(--line);font-weight:600">${r[0]}</td><td style="border-bottom:1px solid var(--line)">${r[1]}</td><td style="border-bottom:1px solid var(--line);color:${r[2].includes("assumed")?"#d9480f":"var(--muted)"}">${r[2]}</td></tr>`).join("")}</table></div><div class="artf"><span class="p">Looks right</span><span>Fix a column</span></div></div><p>The column is labelled <b>Conc_ug</b> but the values look like µM. Which is it?</p>`,"Read 1 file · 2 steps");
+CH.render("08-connect-data",CH.app("",[CH.sidebar({active:"New chat",recent:["New chat","Shannon diversity by diagnosis","Plate 42 ELISA, IC50","Flow donor 7 gating"]}),CH.main(CH.header("New chat","no data yet"),m,CH.composer("",["+ Add data","Datasets: 1 new"]))]));
+
+}
+</script></body></html>

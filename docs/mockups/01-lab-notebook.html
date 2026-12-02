@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab notebook mock-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* IDEA a bound lab notebook: each question is a dated entry, figures are taped in, provenance is written in the margin */
+:root{color-scheme:light;--paper:#fdfdf9;--rule:#d5e3f3;--margin:#e8726b;--ink:#1f3a93;--text:#24262b;--muted:#6a6f7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#d8d3c9;color:var(--text);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.stage{display:grid;grid-template-columns:250px 1fr;gap:0;padding:28px;min-height:860px}
+.index{background:#2d3b55;color:#e9edf5;padding:26px 22px;border-radius:10px 0 0 10px;box-shadow:inset -8px 0 12px -8px #0006}
+.index h2{font:700 30px/1 Caveat,cursive;margin:0 0 16px}
+.index ol{list-style:none;padding:0;margin:0 0 26px}
+.index li{padding:7px 0;border-bottom:1px dashed #ffffff26;font-size:14px;display:flex;gap:8px}
+.index li b{font-weight:500;flex:1}.index li span{opacity:.6;white-space:nowrap}
+.index li.on b{color:#ffd8a8}
+.index h3{font-size:13px;font-weight:600;margin:0 0 8px;opacity:.8}
+.reag{font:13px/1.7 "IBM Plex Mono",monospace;opacity:.9}
+.reag i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8ce99a;margin-right:6px;font-style:normal}
+.page{background:var(--paper);background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:24px 24px;border-radius:0 10px 10px 0;position:relative;display:grid;grid-template-columns:150px 1fr;box-shadow:0 2px 0 #0001}
+.page::before{content:"";position:absolute;left:150px;top:0;bottom:0;width:2px;background:var(--margin)}
+.mar{padding:30px 14px 0 18px;font:500 19px/1.2 Caveat,cursive;color:var(--ink)}
+.mar .date{font-size:24px;font-weight:700}
+.stamp{margin-top:170px;border:2px solid var(--margin);color:var(--margin);transform:rotate(-4deg);padding:6px 8px;font:600 11px/1.4 "IBM Plex Mono",monospace;border-radius:4px;background:#fffc}
+.mar .note{margin-top:28px}
+.body{padding:26px 34px 22px 28px}
+.head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:16px}
+.head h1{font:700 40px/1 Caveat,cursive;color:var(--ink);margin:0}
+.head span{font:13px "IBM Plex Mono",monospace;color:var(--muted)}
+.q{font:500 27px/1.2 Caveat,cursive;color:var(--ink);margin:0 0 12px}
+.ans{display:grid;grid-template-columns:1fr 330px;gap:26px;align-items:start}
+.taped{background:#fff;padding:14px 12px 8px;position:relative;transform:rotate(-.6deg);box-shadow:0 1px 3px #0002,0 6px 14px #0001;--fink:#24262b;--f1:#7b8494;--f2:#c2255c;--f3:#1971c2}
+.taped::before,.taped::after{content:"";position:absolute;width:90px;height:26px;background:#f3e9b8cc;top:-12px}
+.taped::before{left:20px;transform:rotate(-8deg)}.taped::after{right:20px;transform:rotate(6deg)}
+.fig{height:330px}
+.cap{font-size:13px;color:var(--muted);margin:4px 2px 0}
+.reply p{margin:0 0 10px}
+.reply .k{font-weight:600}
+.checks{list-style:none;padding:0;margin:8px 0 12px;font-size:14px}
+.checks li::before{content:"✓";color:#2b8a3e;font-weight:700;margin-right:8px}
+details{background:#fffffff2;border:1px solid var(--rule);border-radius:6px;padding:8px 10px;font-size:13px}
+summary{cursor:pointer;font-weight:500;color:var(--ink)}
+pre{margin:8px 0 0;font:12px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;color:#333}
+.next{margin-top:22px;display:flex;gap:10px;align-items:center;border-top:1px dashed var(--ink);padding-top:14px}
+.next input{flex:1;font:500 24px Caveat,cursive;color:var(--ink);border:0;background:transparent;border-bottom:2px solid var(--ink);padding:4px 2px;outline:none}
+.next button{font:600 14px "IBM Plex Sans";background:var(--ink);color:#fff;border:0;border-radius:6px;padding:10px 16px;cursor:pointer}
+.prev{opacity:.55;margin-top:18px;font:500 22px/1.2 Caveat,cursive;color:var(--ink)}
+</style></head><body>
+<div class="stage">
+ <aside class="index">
+  <h2>Contents</h2>
+  <ol>
+   <li><b>Sample sheet tidy-up</b><span>28 Nov</span></li>
+   <li><b>PCA, batch check</b><span>29 Nov</span></li>
+   <li><b>Volcano, drug A 24 h</b><span>30 Nov</span></li>
+   <li class="on"><b>IL6 by treatment</b><span>1 Dec</span></li>
+  </ol>
+  <h3>Reagents (data sources)</h3>
+  <div class="reag"><i></i>samples.csv · 36 rows<br><i></i>expression.csv · 540 rows<br><i></i>de_results.csv · 274 rows<br><i></i>benchling warehouse<br>&nbsp;&nbsp;read-only, 6 tables</div>
+ </aside>
+ <section class="page">
+  <div class="mar">
+   <div class="date">1 Dec 2026</div>
+   <div>14:32</div>
+   <div class="note">asked by Josh</div>
+   <div class="stamp">RUN 2026-12-01_1432<br>sql + snapshot + script<br>sha 9f2c…e81a<br>reruns without AI</div>
+   <div class="note">→ cf. entry 3, volcano</div>
+  </div>
+  <div class="body">
+   <div class="head"><h1>Entry 4 · IL6 by treatment</h1><span>bio-analyst · Nature preset</span></div>
+   <p class="q">“Make a boxplot of IL6 expression by treatment at 24 hours.”</p>
+   <div class="ans">
+    <div class="taped"><div class="fig" data-fig="box" data-w="520" data-h="330"></div>
+     <p class="cap">Fig 4.1 · IL6 log2 CPM, 24 h, one dot per sample.</p></div>
+    <div class="reply">
+     <p>IL6 rises about <span class="k">5.7-fold</span> under drug A (median 6.2 vs 3.7 log2 CPM). Drug B is a smaller lift.</p>
+     <ul class="checks"><li>n = 6 per group, none dropped</li><li>Welch t-test, drug A vs vehicle</li><li>Colour-blind safe palette</li><li>Matches DESeq2 padj 2.7e-12</li></ul>
+     <p style="font-size:14px">One vehicle sample (S07) sits high at 5.05. It is from batch B2; worth a look?</p>
+     <details><summary>Query used</summary><pre>SELECT s.treatment, e.log2_cpm
+FROM expression e JOIN samples s USING (sample_id)
+WHERE e.gene = 'IL6' AND s.timepoint_h = 24</pre></details>
+    </div>
+   </div>
+   <div class="next"><input id="next" value="Mark S07 in red and add drug B dose to the labels"><button>Write entry</button></div>
+   <div class="prev">Entry 3 · Volcano, drug A vs vehicle, top 10 genes labelled …</div>
+  </div>
+ </section>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("01-lab-notebook")</script>
+</body></html>

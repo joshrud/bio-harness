@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dark theme, dense</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("Volcano plot of drug A vs vehicle at 24 hours, and a heatmap of the top inflammatory genes")
++CH.a(`<p>Drug A switches on an inflammatory program: IL6, CXCL8, TNF and IL1B lead 41 genes that go up.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${CH.art({fig:"volcano",attrs:'data-top="6"',title:"Drug A vs vehicle",ver:"v1",h:220,w:300,acts:["Open","Download","Pin"]})}${CH.art({fig:"heat",title:"Top genes by sample",ver:"v1",h:220,w:300,acts:["Open","Download","Pin"]})}</div><p>Samples from the two batches cluster by treatment, not by batch, so I didn't correct for it.</p>`,"Read 3 datasets · 7 steps");
+const log=CH.log([["4:02","Read differential results","de_results · 274 genes"],["4:02","Read sample sheet","36 samples"],["4:02","Read expression values","IL6 + 11 genes · 432 rows",1],["4:03","Checked batch effect","PCA, batches overlap"],["4:03","Made 2 figures","saved to session"]])+`<div class="kh">Datasets accessed</div>`+CH.ds([["de_results.csv","1 read"],["samples.csv","2 reads"],["expression.csv","1 read"]]);
+CH.render("19-dark",CH.app("wp",[CH.sidebar({active:"Drug A inflammation, 24 h",recent:["Drug A inflammation, 24 h","Shannon diversity by diagnosis","KRAS variants for target review","Plate 42 ELISA, IC50"]}),CH.main(CH.header("Drug A inflammation, 24 h","RNA-seq",[["Activity",1,5],["Context"],["Share"]]),m),CH.panel(["Activity","Context","Artifacts"],"Activity",log)],"--bg:#17181b;--side:#1f2024;--ink:#e9e9ec;--muted:#9a9ca4;--line:#30323a;--card:#222328;--acc:#4fd1b5;--accs:#1d3a35;--user:#2c2e35;--f1:#8b8f99;--f2:#ff7a59;--f3:#5aa9ff;--fgrid:#30323a;--fhot:#ff7a59;--fcold:#5aa9ff"));
+
+}
+</script></body></html>

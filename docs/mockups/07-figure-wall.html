@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure wall mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA a gallery hang: every figure the lab has made, framed and captioned, filterable like a museum catalogue */
+:root{color-scheme:light;--wall:#f4f4f2;--ink:#151515;--muted:#707070;--line:#dcdcd8;--acc:#c2410c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wall);color:var(--ink);font:14px/1.5 "DM Sans",system-ui,sans-serif}
+.stage{display:grid;grid-template-columns:220px 1fr;gap:30px;padding:28px 34px;min-height:860px}
+h1{font:400 44px/1.05 "DM Serif Display",serif;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 24px}
+.f h3{font-size:12px;font-weight:600;color:var(--muted);margin:18px 0 8px}
+.f label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:14px}
+.f label span{margin-left:auto;color:var(--muted);font-size:12px}
+.f input{accent-color:var(--ink);width:15px;height:15px}
+.search{display:flex;gap:10px;margin-bottom:18px}
+.search input{flex:1;font:16px "DM Sans";border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 18px;outline:none}
+.search button{font:600 14px "DM Sans";background:var(--ink);color:#fff;border:0;border-radius:999px;padding:0 18px}
+.wall{columns:3;column-gap:22px}
+.card{break-inside:avoid;margin:0 0 22px;background:#fff;padding:14px 14px 12px;box-shadow:0 1px 0 #0000000f,0 0 0 1px #0000000a;--fink:#222;--f1:#9a9a9a;--f2:#c2410c;--f3:#1d4ed8}
+.card .fig{height:180px}
+.card.t .fig{height:240px}
+.card h4{font:400 19px/1.2 "DM Serif Display",serif;margin:10px 0 2px}
+.card p{margin:0;color:var(--muted);font-size:12.5px}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;margin-top:8px;margin-right:4px}
+.b1{background:#ecfdf3;color:#166534}.b2{background:#fff7ed;color:#9a3412}.b3{background:#eef2ff;color:#3730a3}
+.dash{position:fixed}
+</style></head><body>
+<div class="stage">
+ <aside class="f">
+  <h1>Figures</h1><p class="sub">Translational sciences · 212 figures</p>
+  <h3>Domain</h3>
+  <label><input type="checkbox" checked>Clinical trials<span>48</span></label>
+  <label><input type="checkbox" checked>Genetics, DNA-seq<span>37</span></label>
+  <label><input type="checkbox" checked>Microbiome<span>22</span></label>
+  <label><input type="checkbox" checked>Transcriptomics<span>41</span></label>
+  <label><input type="checkbox" checked>Proteomics<span>19</span></label>
+  <label><input type="checkbox" checked>Flow cytometry<span>26</span></label>
+  <label><input type="checkbox" checked>Plate assays<span>19</span></label>
+  <h3>Status</h3>
+  <label><input type="checkbox" checked>In a paper<span>6</span></label>
+  <label><input type="checkbox" checked>Data changed since<span>3</span></label>
+  <label><input type="checkbox">Drafts<span>12</span></label>
+  <h3>Made by</h3>
+  <label><input type="checkbox" checked>Everyone</label>
+ </aside>
+ <main>
+  <div class="search"><input id="s" value="survival or forest plots from BX-201 made since the November data cut"><button>Find</button><button style="background:var(--acc)">New figure</button></div>
+  <div class="wall">
+   <div class="card t"><div class="fig" data-fig="km" data-w="340" data-h="240"></div><h4>Overall survival by biomarker</h4><p>Clinical stats · BX-201 · ADTTE</p><span class="badge b1">in topline deck</span></div>
+   <div class="card"><div class="fig" data-fig="taxa" data-w="340" data-h="180"></div><h4>Gut genera, healthy vs Crohn's</h4><p>Microbiome · 16S · Kraken2 report</p><span class="badge b3">exploratory</span></div>
+   <div class="card"><div class="fig" data-fig="flow" data-w="340" data-h="180"></div><h4>CD4+ IFNγ+ gate, donor 7</h4><p>Immunology · FCS 3.1 · 12 colour panel</p><span class="badge b1">QC passed</span></div>
+   <div class="card t"><div class="fig" data-fig="manhattan" data-w="340" data-h="240"></div><h4>IBD GWAS, 412k SNPs</h4><p>Genetics · PLINK 2 output · hg38</p><span class="badge b2">new imputation, rerun</span></div>
+   <div class="card"><div class="fig" data-fig="volcano" data-w="340" data-h="180" data-top="5"></div><h4>Drug A vs vehicle, 24 h</h4><p>Transcriptomics · DESeq2 results</p><span class="badge b1">Fig 2b</span></div>
+   <div class="card"><div class="fig" data-fig="lollipop" data-w="340" data-h="180"></div><h4>KRAS variants in the cohort</h4><p>Genomics · VCF via VEP · 101 tumours</p><span class="badge b3">for target review</span></div>
+   <div class="card t"><div class="fig" data-fig="forest" data-w="340" data-h="260" style="height:260px"></div><h4>Hazard ratio by subgroup</h4><p>Clinical stats · prespecified subgroups</p><span class="badge b1">SAP-aligned</span></div>
+   <div class="card"><div class="fig" data-fig="box" data-set="ab" data-w="340" data-h="180"></div><h4>Target protein, knockouts</h4><p>Proteomics · MaxQuant LFQ</p><span class="badge b3">draft</span></div>
+  </div>
+ </main>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("07-figure-wall")</script>
+</body></html>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clarifying question</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("Is the drop in CRP at week 12 significant?")
++CH.a(`<p>Before I test it, two choices change the answer. Your statistical analysis plan names the safety population and a trend test, so I've pre-selected those.</p>
+<div class="art"><div class="arth"><span class="ic">?</span><b>Which patients?</b></div><div class="artb chips"><span class="on">Safety population (36)</span><span>Per protocol (31)</span><span>Everyone with a week-12 value (34)</span></div>
+<div class="arth" style="border-top:1px solid var(--line)"><span class="ic">?</span><b>Which comparison?</b></div><div class="artb chips"><span class="on">Trend across doses (as in the plan)</span><span>Each dose vs placebo</span><span>30 mg vs placebo only</span></div>
+<div class="arth" style="border-top:1px solid var(--line)"><span class="ic">≡</span><b>Here's what I'll do</b></div><div class="artb" style="font-size:13.5px;line-height:1.7">1. Take week-12 CRP for the safety population<br>2. Set the 3 values below detection to half the detection limit, and footnote it<br>3. Run a Jonckheere trend test, then plot CRP by dose</div><div class="artf"><span class="p">Go ahead</span><span>Change something</span></div></div>`,"Read 2 datasets · 2 steps")
+;
+CH.render("09-clarify",CH.app("",[CH.sidebar({active:"CRP by dose, week 12",pinned:["BX-201 topline figures"],recent:["CRP by dose, week 12","OS by biomarker, ITT","Forest plot by subgroup"]}),CH.main(CH.header("CRP by dose, week 12","BX-201 · SAP v2"),m,CH.composer("",["Or type your own answer","Datasets: 2"]))]));
+
+}
+</script></body></html>
