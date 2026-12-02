@@ -36,7 +36,7 @@ def run(df, p, tables=None):
             m = smf.ols(formula, df).fit()
         elif fam == "logistic":
             lhs = formula.split("~")[0].strip()
-            if lhs in df.columns and df[lhs].dtype == object:
+            if lhs in df.columns and (pd.api.types.is_object_dtype(df[lhs]) or pd.api.types.is_string_dtype(df[lhs])):
                 raise AnalysisError(f"'{lhs}' is text; make it 0/1 in SQL (e.g. CASE WHEN ... THEN 1 ELSE 0 END)")
             m = smf.logit(formula, df).fit(disp=0)
         elif fam == "poisson":

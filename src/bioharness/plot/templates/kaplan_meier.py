@@ -74,7 +74,7 @@ def plot(df, p, palette):
     summary = {"template": "kaplan_meier"}
     df = drop_na(df, [t, ev, grp], summary).copy()
     raw = df[ev]
-    if raw.dtype == object:
+    if (pd.api.types.is_object_dtype(raw) or pd.api.types.is_string_dtype(raw)):
         low = raw.astype(str).str.lower()
         e = low.isin(["1", "true", "yes", "event", "dead", "death", "died", "progressed", "deceased"]).astype(int)
     else:

@@ -64,7 +64,7 @@ def _squeeze(s2, df):
 def _design(meta, group, case, covs):
     X = pd.DataFrame({"intercept": 1.0, "_group": (meta[group] == case).astype(float)}, index=meta.index)
     for c in covs:
-        if meta[c].dtype == object or str(meta[c].dtype) == "category" or meta[c].nunique() < 10 and meta[c].dtype != float:
+        if (pd.api.types.is_object_dtype(meta[c]) or pd.api.types.is_string_dtype(meta[c])) or str(meta[c].dtype) == "category" or meta[c].nunique() < 10 and meta[c].dtype != float:
             X = X.join(pd.get_dummies(meta[c].astype(str), prefix=c, drop_first=True).astype(float))
         else:
             X[c] = pd.to_numeric(meta[c], errors="coerce")

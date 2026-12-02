@@ -88,7 +88,7 @@ def run(df, p, tables=None):
             for lv in levels[1:]:
                 X[f"{grp}[{lv} vs {levels[0]}]"] = (df[grp] == lv).astype(int)
         for c in covs:
-            if df[c].dtype == object or str(df[c].dtype) == "category":
+            if (pd.api.types.is_object_dtype(df[c]) or pd.api.types.is_string_dtype(df[c])) or str(df[c].dtype) == "category":
                 lv = ordered(df[c])
                 for v in lv[1:]:
                     X[f"{c}[{v} vs {lv[0]}]"] = (df[c] == v).astype(int)
