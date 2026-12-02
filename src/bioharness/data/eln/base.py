@@ -218,9 +218,16 @@ class ElnConnector(Connector):
         refresh = float(self.opts.get("refresh_minutes", 60))
         fresh = meta is not None and (time.time() - meta["fetched_at"]) < refresh * 60
         if not fresh:
+            from ...audit import note_event
+
+            t0 = time.time()
+            what = {"source": self.source.name, "type": self.type, "mock": self.mock,
+                    "url": None if self.mock else self.opts.get("url") or self.default_url}
             try:
                 tables, notes = self.fetch()
             except Exception as e:
+                note_event("eln_sync", "error", f"{type(e).__name__}: {str(e)[:300]}",
+                           duration_ms=(time.time() - t0) * 1000, **what)
                 if meta is None:
                     raise
                 meta = dict(meta)
@@ -236,6 +243,9 @@ class ElnConnector(Connector):
                 meta = {"fetched_at": time.time(), "tables": files, "notes": notes,
                         "url": None if self.mock else self.base_url, "mock": self.mock}
                 meta_f.write_text(json.dumps(meta, indent=1, default=str))
+                note_event("eln_sync", duration_ms=(time.time() - t0) * 1000,
+                           tables=[f"{self.source.name}_{t}" for t in files],
+                           rows={t: v["rows"] for t, v in files.items()}, **what)
         return {t: d / v["file"] for t, v in meta["tables"].items()}, meta
 
     def attach(self, con) -> Attached:

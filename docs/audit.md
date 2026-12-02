@@ -5,7 +5,7 @@ bio-harness keeps two records, for two different questions.
 | | Provenance (`bioharness_runs/`) | Audit log (`bioharness_audit/audit.jsonl`) |
 |---|---|---|
 | Answers | *How was this figure or result made, and can I rerun it?* | *Who did what, when, on which data, and did it work?* |
-| Covers | Figures and analyses | **Every** operation: queries, table browsing, data lookups, figures, analyses, exports, re-verifications, refused and failed attempts, and the CLI commands that touch data |
+| Covers | Figures and analyses | **Every** operation: queries, table browsing, data lookups, figures, analyses, exports, re-verifications, refused and failed attempts, ELN/LIMS fetches, and the CLI commands that touch data |
 | Holds | SQL, data snapshot, script, package versions, hashes | Date and time, user, server and tool, arguments (SQL, request), tables read, outcome or error, duration, link to the run folder |
 | Shape | One folder per run | One line per operation, append-only, hash-chained |
 
@@ -54,7 +54,7 @@ time), `today`, `yesterday`, or a span back from now (`7d`, `12h`).
 | `seq` | Position in the log, starting at 1 with no gaps |
 | `ts` | When the operation finished, UTC (the CLI shows your local time) |
 | `user`, `user_source` | Who: from the signed-in session (`header`), `BIOHARNESS_USER` (`env`), or the computer account (`os`) |
-| `server`, `tool` | What: e.g. `bioharness-data` / `run_query`, or `cli` / `rerun` |
+| `server`, `tool` | What: e.g. `bioharness-data` / `run_query`, `cli` / `rerun`, or `eln` / `eln_sync` (an ELN or LIMS fetch, logged right after the operation that triggered it, with the tables and row counts it brought in) |
 | `args` | The arguments as sent; long SQL or code is cut at 4,000 characters per argument |
 | `datasets` | Tables the operation read, parsed from its SQL or `table` argument |
 | `run_ids` | Provenance folders the operation created or used |

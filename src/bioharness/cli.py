@@ -496,10 +496,12 @@ def _audited(name: str):
                 except BaseException as e:
                     log.record(server="cli", tool=name, args=args, outcome="error", error=f"{type(e).__name__}: {e}",
                                duration_ms=(time.perf_counter() - t0) * 1000, run_ids=sc.run_ids, client="bioharness CLI")
+                    _audit.flush_events(log, sc, "eln", sc.user, sc.user_source, "bioharness CLI")
                     raise
             log.record(server="cli", tool=name, args=args, outcome="ok" if not rc else "error",
                        error=None if not rc else f"exit code {rc}", duration_ms=(time.perf_counter() - t0) * 1000,
                        run_ids=sc.run_ids + ([a.run_id] if getattr(a, "run_id", None) else []), client="bioharness CLI")
+            _audit.flush_events(log, sc, "eln", sc.user, sc.user_source, "bioharness CLI")
             return rc
 
         return wrapper

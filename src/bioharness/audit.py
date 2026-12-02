@@ -64,6 +64,7 @@ class CallScope:
     user: str | None = None
     user_source: str | None = None
     run_ids: list[str] = field(default_factory=list)
+    events: list[dict[str, Any]] = field(default_factory=list)  # side operations, e.g. ELN syncs
 
 
 _scope: contextvars.ContextVar[CallScope | None] = contextvars.ContextVar("bioharness_audit_scope", default=None)
@@ -84,6 +85,24 @@ def note_run(run_id: str) -> None:
     s = _scope.get()
     if s is not None:
         s.run_ids.append(run_id)
+
+
+def note_event(tool: str, outcome: str = "ok", error: str | None = None, **details: Any) -> None:
+    """Record a side operation (e.g. an ELN fetch) that happens inside a tool call or CLI command.
+    It is logged as its own entry right after the operation that triggered it."""
+    s = _scope.get()
+    if s is not None:
+        s.events.append({"tool": tool, "outcome": outcome, "error": error, "args": details})
+
+
+def flush_events(log: "AuditLog", sc: CallScope, server: str, user: str, user_source: str | None,
+                 client: str | None = None) -> None:
+    for ev in sc.events:
+        args = ev.get("args") or {}
+        log.record(server=server, tool=ev["tool"], args=args, outcome=ev.get("outcome", "ok"), error=ev.get("error"),
+                   datasets=list(args.get("tables") or []), user=user, user_source=user_source, client=client,
+                   duration_ms=args.pop("duration_ms", None))
+    sc.events.clear()
 
 
 def current_user() -> tuple[str, str]:

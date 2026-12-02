@@ -90,12 +90,14 @@ class AuditedServer(MCPServer):
                 log.record(server=self.name, tool=name, args=arguments, outcome="error",
                            error=f"{type(e).__name__}: {e}"[:1000], duration_ms=(time.perf_counter() - t0) * 1000,
                            run_ids=sc.run_ids, user=user, user_source=source, client=client)
+                _audit.flush_events(log, sc, "eln", user, source, client)
                 raise
             text, is_error, n = _result_text(res)
             outcome, err = _audit.outcome_of(text, is_error)
             log.record(server=self.name, tool=name, args=arguments, outcome=outcome, error=err,
                        duration_ms=(time.perf_counter() - t0) * 1000, run_ids=sc.run_ids, user=user,
                        user_source=source, result_chars=n, client=client)
+            _audit.flush_events(log, sc, "eln", user, source, client)
             return res
 
 

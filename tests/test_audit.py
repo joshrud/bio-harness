@@ -197,3 +197,25 @@ def test_helpers():
     from bioharness.audit import _short
 
     assert len(_short("x" * 10000)) < 4100
+
+
+def test_eln_syncs_are_logged_as_their_own_entries(tmp_path):
+    import yaml
+
+    (tmp_path / "harness.yaml").write_text(yaml.safe_dump(
+        {"sources": [{"name": "elab", "type": "elabftw", "options": {"mock": True}}]}))
+    app = App(tmp_path / "harness.yaml")
+
+    async def go():
+        async with Client(data_server.build(app)) as c:
+            await c.call_tool("list_tables", {})
+            await c.call_tool("list_tables", {})  # cached: no second sync
+
+    anyio.run(go)
+    es = _entries(tmp_path)
+    assert [(e["server"], e["tool"]) for e in es] == [
+        ("bioharness-data", "list_tables"), ("eln", "eln_sync"), ("bioharness-data", "list_tables")]
+    sync = es[1]
+    assert sync["args"]["type"] == "elabftw" and sync["args"]["mock"] is True
+    assert "elab_experiments" in sync["datasets"] and sync["outcome"] == "ok"
+    assert AuditLog(tmp_path / "bioharness_audit").verify()["intact"]

@@ -6,7 +6,7 @@
 - **Audit log** of every operation: each MCP tool call on every server (queries, table browsing, lookups,
   figures, analyses, exports, refused and failed attempts) and the CLI commands that touch data, appended to
   `bioharness_audit/audit.jsonl` with UTC time, user, arguments, tables read, outcome or error, duration and
-  the provenance run it created. Hash-chained (HMAC with `BIOHARNESS_AUDIT_KEY`) so edits and deletions show
+  the provenance run it created. ELN/LIMS fetches are logged as their own `eln_sync` entries. Hash-chained (HMAC with `BIOHARNESS_AUDIT_KEY`) so edits and deletions show
   up in `bioharness audit --verify`. Search, export (CSV/JSONL/JSON) and verify it in plain English through
   the new `audit_log`, `export_audit_log` and `verify_audit_log` tools, or with `bioharness audit`.
   Multi-user servers take the signed-in user from an `X-Bioharness-User` header when
