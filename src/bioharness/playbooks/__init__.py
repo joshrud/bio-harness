@@ -37,7 +37,7 @@ def list_playbooks() -> list[dict[str, str]]:
 
 
 def get_playbook(name: str) -> str:
-    key = name.strip().lower().replace(" ", "-").removeprefix("bioharness-")
+    key = name.strip().lower().replace(" ", "-").replace("_", "-").removeprefix("bioharness-")
     for d in skill_dirs():
         fm, body = _parse((d / "SKILL.md").read_text())
         if key in (d.name, str(fm.get("name", "")).removeprefix("bioharness-")):

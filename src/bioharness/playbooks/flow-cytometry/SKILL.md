@@ -11,7 +11,7 @@ description: "Flow, spectral and mass cytometry (.fcs files or FlowJo exports): 
 
 | Question | Do this |
 |---|---|
-| "Show CD4 vs CD8" | `density2d` (x=CD4, y=CD8, facet=file), add gate_x/gate_y to get quadrant %. |
+| "Show CD4 vs CD8" | `density2d` (x=CD4, y=CD8, facet=file), add gate_x/gate_y (raw units, e.g. 1000) to get quadrant %. |
 | "Is % CD8+ different between groups?" | From FlowJo export: `boxplot` + `compare_groups` (paired by donor if the design is paired). From events: compute % above a threshold per file in SQL, then the same. |
 | "Marker intensity per sample" | `histogram` with hue=file (kind density) or median per file + `compare_groups`. |
 | "Clusters / UMAP" | upstream (FlowSOM, OMIQ, cytofkit); plot their exported tables with `embedding` and `heatmap`. |

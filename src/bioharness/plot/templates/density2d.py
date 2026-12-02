@@ -10,7 +10,7 @@ PARAMS = {
     "facet": "optional: one panel per value (sample, condition)",
     "transform": "none | log | arcsinh (default arcsinh with cofactor 150 for raw fluorescence > 1000, else none)",
     "cofactor": "arcsinh cofactor (default 150; 5 for CyTOF)",
-    "gate_x / gate_y": "optional quadrant thresholds (on the transformed scale)",
+    "gate_x / gate_y": "optional quadrant thresholds in the data's own (raw) units, e.g. 1000; drawn on the transformed axes",
     "title": "optional",
 }
 
@@ -35,7 +35,15 @@ def plot(df, p, palette):
     ncol = min(k, 4)
     nrow = int(np.ceil(k / ncol))
     fig, axes = plt.subplots(nrow, ncol, figsize=fig_size(3.6 * ncol, 3.4 * nrow), squeeze=False, sharex=True, sharey=True)
-    gx, gy = p.get("gate_x"), p.get("gate_y")
+    def _fwd(v):
+        if v is None:
+            return None
+        v = float(v)
+        return float(np.arcsinh(v / cof)) if tr == "arcsinh" else float(np.log10(max(v, 1))) if tr == "log" else v
+
+    gx, gy = _fwd(p.get("gate_x")), _fwd(p.get("gate_y"))
+    if gx is not None and gy is not None:
+        summary["gates_raw"] = [p.get("gate_x"), p.get("gate_y")]
     for i, pan in enumerate(panels):
         ax = axes[i // ncol][i % ncol]
         d = df if pan is None else df[df[fc] == pan]

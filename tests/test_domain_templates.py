@@ -104,7 +104,7 @@ CASES = [
     ("oncoprint", "SELECT * FROM maf", {"sample": "Tumor_Sample_Barcode", "gene": "Hugo_Symbol",
                                         "alteration": "Variant_Classification"}),
     ("plate_heatmap", "SELECT * FROM plate", {"value": "signal", "well": "well", "plate": "plate"}),
-    ("density2d", "SELECT * FROM flow", {"x": "CD4", "y": "CD8", "facet": "sample", "gate_x": 4, "gate_y": 3}),
+    ("density2d", "SELECT * FROM flow", {"x": "CD4", "y": "CD8", "facet": "sample", "gate_x": 1000, "gate_y": 400}),
     ("histogram", "SELECT * FROM trial", {"x": "m1", "hue": "arm", "kind": "both"}),
     ("tree", "SELECT * FROM tree", {"color": "host"}),
 ]

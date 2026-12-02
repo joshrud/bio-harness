@@ -340,7 +340,7 @@ Two-marker density plot for flow/mass cytometry (or any large scatter): hexbin d
 | `facet` | optional: one panel per value (sample, condition) |
 | `transform` | none / log / arcsinh (default arcsinh with cofactor 150 for raw fluorescence > 1000, else none) |
 | `cofactor` | arcsinh cofactor (default 150; 5 for CyTOF) |
-| `gate_x / gate_y` | optional quadrant thresholds (on the transformed scale) |
+| `gate_x / gate_y` | optional quadrant thresholds in the data's own (raw) units, e.g. 1000; drawn on the transformed axes |
 | `title` | optional |
 
 ### `dose_response`

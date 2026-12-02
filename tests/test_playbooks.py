@@ -31,6 +31,7 @@ def test_playbook_points_at_real_tools(name):
 def test_get_playbook_lookup():
     assert "kaplan_meier" in get_playbook("Clinical Trials")
     assert get_playbook("bioharness-gwas") == get_playbook("gwas")
+    assert get_playbook("flow_cytometry") == get_playbook("flow-cytometry")
     with pytest.raises(ValueError, match="Available"):
         get_playbook("astrology")
 
