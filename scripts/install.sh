@@ -3,16 +3,19 @@
 #
 #   Try the demo:
 #     curl -LsSf https://raw.githubusercontent.com/joshrud/bio-harness/main/scripts/install.sh | sh -s -- --demo
+#   Try the multi-domain showcase (clinical, GWAS, proteomics, single-cell, microbiome, flow, assays, PK):
+#     curl -LsSf https://raw.githubusercontent.com/joshrud/bio-harness/main/scripts/install.sh | sh -s -- --demo --dataset showcase
 #   Set up the folder you're in (uses ./data, or pass --data PATH):
 #     curl -LsSf https://raw.githubusercontent.com/joshrud/bio-harness/main/scripts/install.sh | sh
 #
 # What it does: installs uv (Python package manager) if missing, installs the
 # `bioharness` command, installs opencode if missing, then runs
 # `bioharness demo` or `bioharness init` with any extra arguments you pass.
-# Set BIOHARNESS_SOURCE to install from a branch or local checkout.
+# Installs the latest release from PyPI, falling back to GitHub main if it isn't on PyPI.
+# Set BIOHARNESS_SOURCE to install from a branch or local checkout instead.
 set -eu
 
-SOURCE="${BIOHARNESS_SOURCE:-git+https://github.com/joshrud/bio-harness}"
+SOURCE="${BIOHARNESS_SOURCE:-}"
 MODE="init"
 if [ "${1:-}" = "--demo" ]; then MODE="demo"; shift; fi
 
@@ -24,8 +27,14 @@ if ! command -v uv >/dev/null 2>&1; then
   PATH="$HOME/.local/bin:$PATH"; export PATH
 fi
 
-say "Installing bio-harness from $SOURCE"
-uv tool install --force --python ">=3.11" "$SOURCE"
+if [ -n "$SOURCE" ]; then
+  say "Installing bio-harness from $SOURCE"
+  uv tool install --force --python ">=3.11" "$SOURCE"
+else
+  say "Installing bio-harness"
+  uv tool install --force --python ">=3.11" bioharness 2>/dev/null \
+    || uv tool install --force --python ">=3.11" "git+https://github.com/joshrud/bio-harness"
+fi
 PATH="$(uv tool dir --bin):$PATH"; export PATH
 
 if ! command -v opencode >/dev/null 2>&1; then

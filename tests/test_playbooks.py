@@ -43,3 +43,13 @@ def test_init_installs_skills(tmp_path):
     custom.write_text("mine")
     assert main(["init", str(tmp_path), "--client", "claude-code"]) == 0
     assert custom.read_text() == "mine"
+
+
+def test_reference_docs_are_current():
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "make_reference_docs.py"
+    r = subprocess.run([sys.executable, str(script), "--check"])
+    assert r.returncode == 0, "docs/reference.md is stale: run python scripts/make_reference_docs.py"

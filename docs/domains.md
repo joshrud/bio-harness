@@ -94,8 +94,8 @@ to instead of rebuilding. The last column of each section says what bio-harness 
 - **Tools**: nf-core/sarek, GATK, DeepVariant, bcftools, VEP, maftools, SigProfiler.
 - **Pair with**: BioMCP (variants, ClinVar), BioThings/MyVariant MCP, OncoKB.
 - **bio-harness**: Built in: VCF reader (variants + long genotype table with GT/DP/AD/VAF), MAF
-  reader, BED/SEG readers; oncoprint, lollipop-free mutation bar via `bar`, VAF histogram via
-  `histogram`; `contingency` for co-occurrence (Fisher); `variants` playbook. Upstream: calling.
+  reader, BED readers; oncoprint, mutation-frequency bar via `bar`, VAF histogram via
+  `histogram` (no lollipop plot yet: use custom code); `contingency` for co-occurrence (Fisher); `variants` playbook. Upstream: calling.
 
 ### 1.5 GWAS, QTL and population genetics
 - **Questions**: Which loci are associated? Is the test inflated? What's the lead SNP at 6p21?
@@ -276,15 +276,15 @@ to instead of rebuilding. The last column of each section says what bio-harness 
 - **Tools**: GraphPad Prism, drc, SynergyFinder.
 - **Pair with**: ChEMBL / PubChem MCPs for compound context.
 - **bio-harness**: Built in: `dose_response` stats tool (4PL per group, IC50/EC50 with CI, Hill,
-  top/bottom, R²) and template, Michaelis-Menten via `curve_fit` mode, synergy via the playbook
-  and custom code; `pharmacology` playbook.
+  top/bottom, R²) and template, Michaelis-Menten via `dose_response` model `mm`, synergy via the
+  playbook and custom code; `pharmacology` playbook.
 
 ### 4.4 Western blot, gel and densitometry; cell counting; growth curves
 - **Questions**: Is band intensity lower after knockdown? Doubling time?
 - **Analyses**: normalise to loading control, compare groups; exponential growth fit.
 - **Files**: Image Lab / ImageJ densitometry CSVs, cell counter exports, plate reader kinetics.
 - **bio-harness**: Via SQL + templates (`compare_groups`, `bar`, `line`); growth-rate fits via
-  `curve_fit`.
+  `dose_response` model `exp`.
 
 ## 5. Clinical, translational and epidemiological data
 
@@ -304,7 +304,8 @@ to instead of rebuilding. The last column of each section says what bio-harness 
 - **bio-harness**: Built in: `.xpt`, `.sas7bdat`, `.sav`, `.dta` readers (SAS labels go into the
   data dictionary), `survival` stats tool (KM medians with CI, log-rank, Cox HR with CI and
   proportional-hazards check), `regression` (OLS, logistic, Poisson, mixed models), `power`,
-  `contingency`; Kaplan-Meier, forest, waterfall, swimmer and spider templates;
+  `contingency`; Kaplan-Meier, forest, waterfall and swimmer templates (spider plots via `line`
+  with one line per subject);
   `clinical-trials` playbook. Note: exploratory only, not validated for regulatory submission.
 
 ### 5.2 Biomarkers and diagnostics
@@ -395,7 +396,7 @@ General: boxplot/violin, bar, line, scatter, histogram/density, heatmap, PCA.
 Omics: volcano, MA, embedding (UMAP/t-SNE/spatial), dot plot (markers), enrichment dot-plot,
 rank (CRISPR/gene rank), composition (stacked bars), ordination (PCoA with ellipses).
 Genetics: Manhattan, QQ, oncoprint, tree.
-Clinical: Kaplan-Meier with risk table, forest, waterfall, swimmer, spider, ROC, Bland-Altman,
+Clinical: Kaplan-Meier with risk table, forest, waterfall, swimmer, ROC, Bland-Altman,
 PK profile.
 Lab assays: dose-response, standard curve, plate heatmap, density2d (flow).
 
@@ -415,7 +416,8 @@ bio-harness covers *your* data. These cover the world's data; add them to the sa
 | Clinical | ClinicalTrials.gov ([cyanheads](https://github.com/cyanheads/clinicaltrialsgov-mcp-server)), FHIR ([WSO2](https://github.com/wso2/fhir-mcp-server)) |
 | Workflow engines | [Galaxy MCP](https://pypi.org/project/galaxy-mcp), nf-core pipelines via the agent's shell |
 
-`bioharness init --add gget` (and `--add biomcp`) registers the ones that run locally from PyPI.
+`bioharness init --add gget --add biomcp` registers those two (they run locally with `uvx` and
+reach public databases over the internet; they never see your files).
 
 ## What is deliberately out of scope
 

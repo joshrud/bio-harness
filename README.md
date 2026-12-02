@@ -1,9 +1,26 @@
 # bio-harness
 
-Point an AI assistant at your own lab data and ask for figures in plain English:
-*"make a boxplot of IL6 expression by treatment at 24 hours"*. You get a correct,
-publication-ready figure, and every figure comes with the exact query, data
-snapshot and script needed to rerun it without the AI.
+Point an AI assistant at your own data and ask questions in plain English:
+*"Does Drug X improve overall survival?"*, *"which proteins change with treatment?"*,
+*"fit the ELISA standard curve and give me concentrations"*, *"UMAP coloured by cell type"*.
+You get the right statistics and a publication-ready figure, and every result comes with the exact
+query, data snapshot and script needed to rerun it without the AI. No code required.
+
+It is built for anyone who works with biological data: translational scientists, clinical
+statisticians, bench researchers, core facilities, directors and computational biologists, in any
+therapeutic area, in industry or academia. Covered out of the box:
+
+| Area | Examples |
+|---|---|
+| Clinical and translational | Kaplan-Meier with numbers at risk, Cox hazard ratios and forest plots, response rates, AE tables, waterfall and swimmer plots, ROC, Bland-Altman, power; SAS/SPSS/Stata files with their labels |
+| Genomics and genetics | GWAS Manhattan/QQ with lambda and loci, VCF and MAF files, oncoprints, peaks and annotation (BED/GTF), phylogenetic trees |
+| Transcriptomics and single-cell | differential expression (DESeq2 on counts), volcano/MA, enrichment against your gene sets, `.h5ad` and 10x files, UMAP and marker dot plots |
+| Proteomics and metabolomics | limma-style moderated tests on intensities with missing values, normalisation, imputation, PCA |
+| Microbiome | Kraken/MetaPhlAn/BIOM files, alpha and beta diversity, PERMANOVA, PCoA, composition bars |
+| Lab assays | plate layouts from Excel, standard curves (4PL/5PL), dose-response IC50s, plate QC (Z'), qPCR ΔΔCt, flow cytometry `.fcs` |
+| Pharmacology and PK | non-compartmental PK (Cmax, AUC, half-life), dose proportionality, concentration-time plots |
+
+See [domains](docs/domains.md) for the full map of questions, analyses, figures and file formats.
 
 bio-harness is an **add-on pack, not a new chat app**. It runs inside
 [opencode](https://opencode.ai) (an open-source terminal AI assistant) and works
@@ -12,10 +29,12 @@ It ships:
 
 | Piece | What it does |
 |---|---|
-| `bioharness-data` MCP server | Read-only SQL over your files and databases via DuckDB: CSV/TSV/Parquet/JSON folders, DuckDB, SQLite, Postgres, MySQL and the **Benchling data warehouse**. Schema browsing, profiling, fuzzy column search, your data dictionary. |
-| `bioharness-plot` MCP server | Figures from a query plus a template (box/violin, bar, line, scatter, heatmap, volcano, PCA) or sandboxed custom code. Shows n per group, missing data dropped and stats, and returns the image so the assistant can check its own work. Full styling: journal presets (Nature, Science, Cell, PNAS, PLOS, NEJM, Lancet ...), colour-blind-safe palettes with an automatic colour-vision check, exact group colours, sizes in mm, fonts, axes, legends, panel letters, raw matplotlib settings, saved lab themes, and restyling an existing figure without re-querying. See [plot styling](docs/plot-styling.md). |
-| `bioharness-provenance` MCP server | One folder per figure: SQL, data snapshot, script, package versions and hashes. List, export as a zip, re-verify, and detect when the underlying data has changed. |
-| `bio-analyst` opencode agent | A system prompt and permissions tuned for careful analysis: orient on the schema, ask when a request is ambiguous, prefer templates, check n and tests before answering. |
+| `bioharness-data` MCP server | Read-only SQL over your files and databases via DuckDB: CSV/TSV/Parquet/Excel folders, [~25 bio file formats](docs/formats.md), DuckDB, SQLite, Postgres, MySQL and the **Benchling data warehouse**. Schema browsing, profiling, fuzzy column search, your data dictionary. |
+| `bioharness-stats` MCP server | [18 analyses](docs/reference.md#analyses) on top of established libraries (lifelines, PyDESeq2, statsmodels, SciPy): group comparisons, regression and mixed models, survival, dose-response, standard curves, differential features, enrichment, diversity, PCA, PK, ROC, agreement, qPCR, plate QC, power. Result tables become queryable as `results.<name>`. |
+| `bioharness-plot` MCP server | [30 figure templates](docs/reference.md#figures) from general (box, bar, line, scatter, heatmap) to domain figures (Kaplan-Meier, forest, Manhattan, oncoprint, UMAP, dose-response, plate heatmap...), or sandboxed custom code. Full styling: journal presets, colour-blind-safe palettes with an automatic check, sizes in mm, saved lab themes. See [plot styling](docs/plot-styling.md). |
+| `bioharness-provenance` MCP server | One folder per figure or analysis: SQL, data snapshot, script, package versions and hashes. List, export as a zip, re-verify, and detect when the underlying data has changed. |
+| 21 domain playbooks | Agent skills (clinical trials, GWAS, proteomics, microbiome, flow, qPCR, PK/PD ...) that tell the assistant which analysis fits which question and the pitfalls of each field. Served over MCP and installed into `.claude/skills`. |
+| `bio-analyst` opencode agent | A system prompt and permissions tuned for careful analysis: orient on the schema, ask when a request is ambiguous, prefer tested analyses and templates, check n and tests before answering. |
 | `bioharness` CLI | `demo`, `init`, `check`, `runs`, `rerun`, `mcp-config`. |
 
 ## Quick start
@@ -41,6 +60,11 @@ Then try:
 
 Figures land in `bioharness_runs/<run id>/`.
 
+For a tour of every domain, use the showcase instead (`... | sh -s -- --demo --dataset showcase`, or
+`bioharness demo --dataset showcase`). It writes synthetic clinical trial (SAS `.xpt`), GWAS, tumour
+MAF, proteomics, single-cell `.h5ad`, MetaPhlAn, flow `.fcs`, ELISA plate (Excel), dose-response,
+qPCR and PK data, each with a real effect to find, and prints questions to try.
+
 ![Figures made from the demo data with each template](docs/img/demo-figures.png)
 
 Want real data? `bioharness demo --dataset pasilla` sets up a published fly RNA-seq knockdown
@@ -60,6 +84,10 @@ opencode
 [docs/harness-yaml.md](docs/harness-yaml.md)), `opencode.json` and
 `.opencode/agents/bio-analyst.md`. Fill in the dictionary with units, group codes and
 caveats. It's the single biggest lever on answer quality.
+
+`init` also installs the domain playbooks into `.claude/skills/`. To let the assistant look things up
+in public databases too, add `--add gget` (Ensembl, UniProt, BLAST, Enrichr ...) or `--add biomcp`
+(ClinicalTrials.gov, PubMed, variant annotation).
 
 Other clients: `bioharness init --client claude-code` writes `.mcp.json`;
 `bioharness mcp-config claude-desktop` prints the block for Claude Desktop. See
@@ -85,6 +113,9 @@ that it still reproduces byte-for-byte, and `--requery` checks whether the sourc
 ## Docs
 
 - [Getting started](docs/getting-started.md)
+- [Domains: questions, analyses, figures and formats by field](docs/domains.md)
+- [Reference: every analysis, figure and playbook](docs/reference.md)
+- [File formats](docs/formats.md)
 - [Real-data example and test report (pasilla RNA-seq)](docs/examples/pasilla.md)
 - [harness.yaml reference](docs/harness-yaml.md)
 - [Benchling and ELNs](docs/benchling.md)
@@ -100,7 +131,18 @@ python scripts/make_demo_data.py   # regenerate the demo dataset
 uv run --with pydeseq2 python scripts/make_pasilla_example.py   # rebuild the pasilla example
 ```
 
-Add a data source type by subclassing `Connector` in `src/bioharness/data/sources.py`. Add a figure type by
-dropping a module into `src/bioharness/plot/templates/` (see `boxplot.py`).
+Extending:
+
+- File format: a function decorated with `@reader(".ext")` in `src/bioharness/data/readers.py`.
+- Data source type: subclass `Connector` in `src/bioharness/data/sources.py`.
+- Figure: a module in `src/bioharness/plot/templates/` (see `boxplot.py`) and a case in the tests.
+- Analysis: a module in `src/bioharness/stats/methods/` with `DESCRIPTION`, `PARAMS`, `REQUIRES` and
+  `run(df, p)`, plus a known-answer test.
+- Playbook: a folder with a `SKILL.md` in `src/bioharness/playbooks/`.
+
+Then run `python scripts/make_reference_docs.py` to refresh [docs/reference.md](docs/reference.md).
+Releases: bump the version in `pyproject.toml` and `src/bioharness/__init__.py`, add a CHANGELOG
+section, and push a `vX.Y.Z` tag; the release workflow tests, publishes to PyPI and creates the
+GitHub release.
 
 MIT licensed.
