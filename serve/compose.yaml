@@ -20,6 +20,10 @@ x-bioharness: &bioharness
     # The shared project: data/ (or databases named in harness.yaml) and bioharness_runs/ (every
     # figure and analysis with its SQL, data snapshot and script).
     - ${BIOHARNESS_PROJECT:-./project}:/workspace
+  environment:
+    # LibreChat passes the signed-in user in X-Bioharness-User. Safe to trust: these containers publish no
+    # ports, so only LibreChat on the internal network can reach them.
+    BIOHARNESS_TRUST_USER_HEADER: "1"
   extra_hosts:
     - "host.docker.internal:host-gateway"
   init: true

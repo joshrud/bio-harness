@@ -118,6 +118,10 @@ def build(models: list[str], llm_url: str | None = None, llm_key_env: str | None
                 "type": "streamable-http",
                 "url": mcp_url.format(name=s),
                 "title": f"bio-harness {s}",
+                # Who is asking, for the audit log and provenance. The servers trust these headers only
+                # with BIOHARNESS_TRUST_USER_HEADER=1, which serve/compose.yaml sets because they publish no ports.
+                "headers": {"X-Bioharness-User": "{{LIBRECHAT_USER_EMAIL}}",
+                            "X-Bioharness-User-Id": "{{LIBRECHAT_USER_ID}}"},
                 "timeout": 300000,  # big analyses and figures can take minutes
                 "serverInstructions": True,
                 "chatMenu": False,

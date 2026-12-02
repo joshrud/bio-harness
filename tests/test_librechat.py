@@ -21,6 +21,7 @@ def test_cloud_and_self_hosted_specs():
     assert custom["Self-hosted"]["apiKey"] == "${LAB_KEY}"
     assert custom["OpenRouter"]["apiKey"] == "${OPENROUTER_API_KEY}"
     assert cfg["mcpServers"]["bioharness-plot"]["url"] == "http://bioharness-plot:8000/mcp"
+    assert cfg["mcpServers"]["bioharness-data"]["headers"]["X-Bioharness-User"] == "{{LIBRECHAT_USER_EMAIL}}"
     assert sorted(cfg["mcpSettings"]["allowedDomains"]) == [
         "bioharness-data", "bioharness-plot", "bioharness-provenance", "bioharness-stats"]
 
