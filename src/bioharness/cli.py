@@ -205,6 +205,27 @@ def install_claude_code(project: Path, cfg_path: Path, force: bool) -> None:
     _merge_json(project / ".mcp.json", mcp_servers_json(cfg_path), force)
 
 
+def install_skills(project: Path, force: bool) -> None:
+    """Copy the domain playbooks to ``.claude/skills/<name>/SKILL.md``.
+
+    Claude Code reads that folder, and opencode reads it too (its Claude-compatible skills path), so one
+    copy serves both clients. Existing skills are kept unless --force.
+    """
+    from bioharness.playbooks import skill_dirs
+
+    root = project / ".claude" / "skills"
+    wrote = kept = 0
+    for d in skill_dirs():
+        dest = root / d.name / "SKILL.md"
+        if dest.exists() and not force:
+            kept += 1
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text((d / "SKILL.md").read_text())
+        wrote += 1
+    _say(f"  + wrote {wrote} domain playbooks to .claude/skills" + (f" (kept {kept} existing)" if kept else ""))
+
+
 # --------------------------------------------------------------------- commands
 def cmd_init(a: argparse.Namespace) -> int:
     project = Path(a.dir).expanduser().resolve()
@@ -227,6 +248,8 @@ def _install_clients(project: Path, cfg_path: Path, a: argparse.Namespace) -> No
         install_opencode(project, cfg_path, a.benchling_tenant, a.force)
     if "claude-code" in clients:
         install_claude_code(project, cfg_path, a.force)
+    if clients & {"opencode", "claude-code"}:
+        install_skills(project, a.force)
 
 
 def _next_steps(project: Path, client: str) -> None:
