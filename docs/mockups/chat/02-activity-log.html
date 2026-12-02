@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Activity log open</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("Plot overall survival by biomarker status for the ITT population")
++CH.a(`<p>Biomarker-positive patients lived considerably longer: median 26.1 months against 11.8 (hazard ratio 0.42).</p>`+CH.art({fig:"km",title:"Overall survival by biomarker",ver:"v2",h:290})+`<p>I used the intention-to-treat population from the November data cut, 240 patients with a biomarker result.</p>`,"Read 2 datasets · 6 steps")
++CH.u("Who was excluded and why?")
++CH.a(`<p>172 of 412 patients had no biomarker result, mostly because the tissue sample failed quality control (131). The full breakdown is in the activity log on the right.</p>`,"Read 1 dataset · 2 steps");
+const log=`<div class="kh">This chat · 8 actions · 3 datasets</div>`+CH.log([
+ ["2:31","Looked up what's in the study data","Found 6 tables in BX-201 ADaM"],
+ ["2:31","Read patient list","ADSL · 412 patients · 9 of 48 columns",1],
+ ["2:31","Read survival times","ADTTE · overall survival only · 412 rows",1,"SELECT usubjid, aval, cnsr\nFROM adtte WHERE paramcd = 'OS'"],
+ ["2:32","Kept ITT patients with a biomarker result","240 patients remain"],
+ ["2:32","Fitted survival curves and a Cox model","stratified by region"],
+ ["2:32","Made figure: Overall survival by biomarker","saved to session as v1",1],
+ ["2:34","Restyled to the study template","v2"],
+ ["2:36","Counted patients without a biomarker","ADSL, ADLB · 172 patients",1]])
++`<div class="kh">Datasets accessed</div>`+CH.ds([["ADSL, subject level","3 reads"],["ADTTE, time to event","1 read"],["ADLB, lab results","1 read"]])
++`<div class="chips"><span>Export log (PDF)</span><span>Download all steps as a script</span></div>`;
+CH.render("02-activity-log",CH.app("wp",[CH.sidebar({active:"OS by biomarker, ITT",pinned:["BX-201 topline figures","IBD cohort, microbiome"],recent:["OS by biomarker, ITT","Forest plot by subgroup","CRP by dose, week 12","Waterfall, best response"]}),CH.main(CH.header("OS by biomarker, ITT","BX-201",[["Activity",1,8],["Context"],["Share"]]),m),CH.panel(["Activity","Context","Artifacts"],"Activity",log)]));
+
+}
+</script></body></html>

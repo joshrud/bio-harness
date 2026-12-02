@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Investigate a table</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const rows=[["KRAS","G12D","12","0.31","412","Missense","T-0193"],["KRAS","G12V","12","0.27","388","Missense","T-0047"],["KRAS","G12C","12","0.44","501","Missense","T-0311"],["KRAS","Q61H","61","0.19","276","Missense","T-0102"],["KRAS","G13D","13","0.22","340","Missense","T-0218"],["KRAS","A146T","146","0.09","195","Missense","T-0076"],["TP53","R175H","175","0.52","455","Missense","T-0193"],["TP53","R248Q","248","0.38","362","Missense","T-0280"]];
+const tbl=`<div style="overflow:hidden;font-size:13px"><div class="chips" style="margin-bottom:8px"><span class="on">Gene: KRAS, TP53 ✕</span><span class="on">Allele fraction ≥ 0.05 ✕</span><span>+ Filter</span><span style="margin-left:auto;border:0;color:var(--muted)">143 of 2.4M variants</span></div><table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums"><tr>${["Gene","Change","Position","Allele fraction ↓","Depth","Type","Tumour"].map(h=>`<th style="text-align:left;color:var(--muted);font-weight:500;padding:5px 6px;border-bottom:1px solid var(--line)">${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td style="padding:5px 6px;border-bottom:1px solid var(--line);${i==0?"font-weight:600":""}">${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+const m=CH.u("Which tumours carry KRAS or TP53 mutations? I just want to look through them.")
++CH.a(`<p><b>143 variants in 118 tumours.</b> KRAS G12 changes are the most common. Sort or filter the table directly; nothing needs a query.</p><div class="art"><div class="arth"><span class="ic">Tbl</span><b>KRAS and TP53 variants<small>143 rows</small></b><span class="sv">✓ Saved to session</span></div><div class="artb">${tbl}</div><div class="artf"><span class="p">Download Excel</span><span>Download CSV</span><span>Plot these</span><span>Show the 25 hidden columns</span></div></div><p>Want a lollipop plot of where the KRAS changes fall on the protein?</p>`,"Read 2 datasets · 3 steps");
+CH.render("12-table-artifact",CH.app("",[CH.sidebar({active:"KRAS variants for target review"}),CH.main(CH.header("KRAS variants for target review","Tumour WES cohort"),m)]));
+
+}
+</script></body></html>

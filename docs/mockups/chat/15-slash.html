@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortcuts menu</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const menu=`<div style="position:absolute;left:24px;bottom:100%;margin-bottom:8px;width:420px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0000001f;padding:6px;font-size:14px">${[["/plot","Make a figure from data in this chat",1],["/table","Show and filter rows"],["/compare","Compare two groups and run the right test"],["/download","Data, figure or everything as a zip"],["/connect","Add a file, folder, ELN or database"],["/report","Turn this chat's figures into a document"],["/helper","Hand a task to a sub-agent"],["/log","Show what was run and which data was read"]].map(r=>`<div style="display:flex;gap:12px;padding:7px 10px;border-radius:8px;${r[2]?"background:var(--accs)":""}"><b style="font-weight:600;width:84px;color:var(--acc)">${r[0]}</b><span style="color:var(--muted)">${r[1]}</span></div>`).join("")}</div>`;
+const comp=`<div class="cp"><div class="cpb" style="position:relative">${menu}<div class="tx">/pl</div><div class="cpr"><span>+ Add data</span><span>Style: Nature</span><span class="go">↑</span></div></div></div>`;
+const m=CH.u("Summarise the ELISA plates: which ones passed QC?")
++CH.a(`<p>Plates 40 and 42 passed: standard curves fit well (R² above 0.99) and duplicates agree. <b>Plate 41 failed</b>: its top standard is saturated, so values above 400 pg/mL can't be trusted.</p>`+CH.art({fig:"line",attrs:'data-ylab="IL6, % of LPS"',title:"Plate 42, IL6 vs drug A",ver:"IC50 2.1 µM",h:220}),"Read 3 plates · 4 steps");
+CH.render("15-slash",CH.app("",[CH.sidebar({active:"Plate 42 ELISA, IC50"}),CH.main(CH.header("Plate 42 ELISA, IC50","3 plates"),m,comp)]));
+
+}
+</script></body></html>

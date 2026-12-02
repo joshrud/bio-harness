@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Session artifacts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("Now make the same diversity plot for the 6-month follow-up samples")
++CH.a(`<p>At 6 months the gap narrows: Crohn's patients on treatment recover some diversity, though they stay below healthy controls.</p>`+CH.art({fig:"box",attrs:'data-set="shannon"',title:"Shannon diversity, 6-month follow-up",ver:"v1",h:230}),"Read 2 datasets · 4 steps")
++CH.u("Put all of today's figures in one zip with the data behind them");
+const shelf=`<div class="kh">Saved in this chat · 6</div>`+CH.pa([["box","Shannon diversity by diagnosis","Figure · v3 · 2:14",'data-set="shannon"'],["taxa","Top genera, healthy vs Crohn's","Figure · v1 · 2:20"],["box","Shannon, 6-month follow-up","Figure · v1 · 2:41",'data-set="shannon"'],["heat","Genera by sample, clustered","Figure · v2 · 2:30"],["pca","Beta diversity, PCoA","Figure · v1 · 2:33"]])+`<div class="pa"><div style="height:52px;display:grid;place-items:center;font-weight:700;color:var(--acc);background:var(--accs);border-radius:6px">CSV</div><div><b>Read counts per genus</b><small>Table · 214 × 38 · 2:22</small></div></div>`
++`<div class="chips"><span class="on">Download all (zip)</span><span>Add all to a report</span><span>Move to project</span></div><div style="font-size:12.5px;color:var(--muted)">Each download includes the figure, the data behind it and a note of how it was made.</div>`;
+CH.render("06-session-artifacts",CH.app("wp",[CH.sidebar({active:"Shannon diversity by diagnosis",recent:["Shannon diversity by diagnosis","KRAS variants for target review","Plate 42 ELISA, IC50","Flow donor 7 gating"]}),CH.main(CH.header("Shannon diversity by diagnosis","IBD cohort",[["Activity"],["Context"],["Artifacts",1,6],["Share"]]),m),CH.panel(["Artifacts","Activity","Context"],"Artifacts",shelf)]));
+
+}
+</script></body></html>

@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload and long run</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const prog=`<div class="art"><div class="arth"><span class="ic">⟳</span><b>Processing 24 FASTQ files<small>started 2:05 · about 25 min left</small></b><span class="sv" style="color:var(--muted)">Notify me</span></div><div class="artb" style="font:13.5px var(--sans)">${[["Uploaded","24 of 24 files · 61 GB",100],["Quality check","24 of 24 · 2 samples flagged",100],["Aligned to GRCh38","14 of 24",58],["Counted reads per gene","waiting",0],["Ready to ask questions","",0]].map(r=>`<div style="display:grid;grid-template-columns:180px 1fr 140px;gap:10px;align-items:center;padding:5px 0"><span>${r[0]}</span><div style="height:6px;border-radius:3px;background:var(--line)"><div style="height:100%;width:${r[2]}%;border-radius:3px;background:var(--acc)"></div></div><span style="color:var(--muted);font-size:12.5px">${r[1]}</span></div>`).join("")}</div><div class="artf"><span>Quality report</span><span>Pause</span><span>Settings used</span></div></div>`;
+const m=CH.u("Here are the FASTQ files from the new knockdown experiment. Get them to gene counts.")
++CH.a(`<p>On it. This runs the standard RNA-seq pipeline on the lab's compute; it will take about half an hour. You can keep chatting in the meantime.</p>${prog}<p>Two samples (KD-07, KD-19) have more adapter content than the rest. They'll still be processed; I'll flag them in the results.</p>`,"Started pipeline · 1 helper")
++CH.u("While that runs, can you pull the knockdown efficiency from the qPCR on plate 40?")
++CH.a(`<p>Knockdown worked: target expression fell to about 12% of control (ΔΔCt 3.1) across the three guides. The figure is saved to this chat.</p>`,"Read 1 plate · 3 steps");
+CH.render("20-upload-run",CH.app("",[CH.sidebar({active:"Knockdown RNA-seq",recent:["Knockdown RNA-seq","Plate 42 ELISA, IC50","Shannon diversity by diagnosis"],agents:[["Pipeline helper","run","58%"]]}),CH.main(CH.header("Knockdown RNA-seq","24 samples"),m,CH.composer("",["+ Add data","Pipeline running in the background"]))]));
+
+}
+</script></body></html>

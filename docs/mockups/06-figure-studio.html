@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Figure studio mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA a vector design tool: the figure is an artboard at true journal size; style is panels, not prose */
+:root{color-scheme:dark;--chrome:#1f1f22;--panel:#26262a;--line:#36363c;--ink:#ececf0;--muted:#9a9aa3;--acc:#0d99ff;--canvas:#3a3a40}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--chrome);color:var(--ink);font:12.5px/1.45 Inter,system-ui,sans-serif}
+.stage{height:820px;display:grid;grid-template-rows:42px 1fr 64px}
+.top{display:flex;align-items:center;gap:16px;padding:0 14px;border-bottom:1px solid var(--line)}
+.top b{font-size:13px}.top .sp{flex:1}.top .t{color:var(--muted)}
+.top button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:6px 12px;font:600 12px Inter}
+.main{display:grid;grid-template-columns:220px 1fr 280px;min-height:0}
+.layers{background:var(--panel);border-right:1px solid var(--line);padding:10px 0}
+.h{font-size:11px;font-weight:600;color:var(--muted);padding:6px 14px}
+.ly{padding:5px 14px;display:flex;gap:8px;align-items:center}
+.ly.in{padding-left:30px}.ly.on{background:#0d99ff33}
+.ly i{width:12px;height:12px;border:1.5px solid var(--muted);border-radius:2px;flex:none}
+.ly em{margin-left:auto;font-style:normal;color:var(--muted)}
+.canvas{background:var(--canvas);display:grid;place-items:center;position:relative}
+.board{background:#fff;width:540px;padding:16px 14px 10px;position:relative;--fink:#111;--fgrid:#e8e8e8;--ffont:Arial,Helvetica,sans-serif;--f1:#999;--f2:#d55e00;--f3:#0072b2}
+.board .fig{height:360px}
+.board::before{content:"Figure 2a · 89 × 60 mm";position:absolute;top:-22px;left:0;color:var(--muted);font-size:11px}
+.selbox{position:absolute;left:226px;top:78px;width:120px;height:120px;border:1.5px solid var(--acc)}
+.selbox::after{content:"Drug A box";position:absolute;bottom:-22px;left:-1px;background:var(--acc);color:#fff;font-size:10px;padding:1px 5px;border-radius:2px}
+.ruler{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:var(--muted);font-size:11px}
+.props{background:var(--panel);border-left:1px solid var(--line);padding:8px 0;overflow:hidden}
+.sec{border-bottom:1px solid var(--line);padding:8px 14px 12px}
+.row{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;margin-top:7px}
+.row label{color:var(--muted)}
+.in{background:#1b1b1e;border:1px solid var(--line);border-radius:5px;padding:5px 8px;color:var(--ink)}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.presets span{border:1px solid var(--line);border-radius:6px;padding:7px 8px;text-align:center}
+.presets .on{border-color:var(--acc);background:#0d99ff22}
+.sw{display:flex;gap:5px;margin-top:8px}.sw i{width:26px;height:26px;border-radius:5px;display:block}
+.cvd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.cvd div{background:#1b1b1e;border:1px solid var(--line);border-radius:6px;padding:6px;text-align:center;font-size:11px;color:var(--muted)}
+.cvd div b{display:flex;gap:3px;justify-content:center;margin-bottom:4px}.cvd i{width:12px;height:12px;border-radius:2px;display:block}
+.cvd .on{border-color:var(--acc);color:var(--ink)}
+.ok{color:#5ad38a}
+.dock{border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px}
+.dock input{flex:1;background:#1b1b1e;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:14px Inter;padding:10px 12px;outline:none}
+.dock span{color:var(--muted);white-space:nowrap}
+</style></head><body>
+<div class="stage">
+ <header class="top"><b>Figure studio</b><span class="t">il6-drug-a / fig2a.bhfig</span><span class="sp"></span><span class="t">100%</span><span class="t">Undo · Redo</span><button>Export PDF + provenance</button></header>
+ <div class="main">
+  <aside class="layers">
+   <div class="h">Layers</div>
+   <div class="ly"><i></i>Figure 2a<em>89 mm</em></div>
+   <div class="ly in"><i></i>Title</div>
+   <div class="ly in"><i></i>Y axis · log2 CPM</div>
+   <div class="ly in"><i></i>X axis · treatment</div>
+   <div class="ly in"><i></i>Boxes</div>
+   <div class="ly in on" style="padding-left:46px"><i style="border-color:#0d99ff"></i>Drug A</div>
+   <div class="ly in"><i></i>Points · 18</div>
+   <div class="ly in"><i></i>n labels</div>
+   <div class="ly in"><i></i>Significance bracket</div>
+   <div class="h" style="margin-top:14px">Data binding</div>
+   <div class="ly">query: IL6 at 24 h</div><div class="ly">x = treatment</div><div class="ly">y = log2_cpm</div>
+  </aside>
+  <div class="canvas"><div class="board"><div class="fig" data-fig="box" data-w="512" data-h="360"></div><div class="selbox"></div></div><div class="ruler">Drag edits style only. Data and statistics stay locked to the query.</div></div>
+  <aside class="props">
+   <div class="sec"><div class="h" style="padding:0">Journal preset</div><div class="presets"><span class="on">Nature 1-col</span><span>Nature 2-col</span><span>Cell</span><span>Science</span><span>PLOS</span><span>Poster</span></div></div>
+   <div class="sec"><div class="h" style="padding:0">Selection · Drug A box</div>
+    <div class="row"><label>Fill</label><div class="in">#D55E00 · 22%</div></div>
+    <div class="row"><label>Stroke</label><div class="in">0.5 pt</div></div>
+    <div class="row"><label>Box width</label><div class="in">55%</div></div></div>
+   <div class="sec"><div class="h" style="padding:0">Palette · Okabe-Ito</div><div class="sw"><i style="background:#999"></i><i style="background:#d55e00"></i><i style="background:#0072b2"></i><i style="background:#009e73"></i><i style="background:#cc79a7"></i><i style="background:#f0e442"></i></div></div>
+   <div class="sec"><div class="h" style="padding:0">Colour vision preview</div>
+    <div class="cvd"><div class="on"><b><i style="background:#999"></i><i style="background:#d55e00"></i><i style="background:#0072b2"></i></b>Normal</div><div><b><i style="background:#9a9a9a"></i><i style="background:#a39a3c"></i><i style="background:#4a6eb0"></i></b>Deutan</div><div><b><i style="background:#999"></i><i style="background:#8c8a40"></i><i style="background:#5070b0"></i></b>Protan</div><div><b><i style="background:#9b9b9b"></i><i style="background:#e05a60"></i><i style="background:#00818e"></i></b>Tritan</div><div><b><i style="background:#999"></i><i style="background:#777"></i><i style="background:#555"></i></b>Greyscale</div><div><b class="ok">✓</b>All distinct</div></div></div>
+   <div class="sec"><div class="row"><label>Font</label><div class="in">Arial 7 pt</div></div><div class="row"><label>Save as</label><div class="in">Theme “lab-2026”</div></div></div>
+  </aside>
+ </div>
+ <div class="dock"><span>Ask</span><input id="a" value="Match the style of Figure 1 from our last paper"><span>Tab to accept</span></div>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("06-figure-studio")</script>
+</body></html>

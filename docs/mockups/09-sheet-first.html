@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sheet first mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600&family=Roboto+Mono&display=swap" rel="stylesheet">
+<style>
+/* IDEA a spreadsheet: researchers already think in columns; select them and ask */
+:root{color-scheme:light;--ink:#1f2328;--muted:#656d76;--line:#e1e4e8;--acc:#1a7f37;--sel:#dafbe1;--selb:#1a7f37}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:13.5px/1.4 "Roboto Flex",system-ui,sans-serif}
+.stage{height:830px;display:grid;grid-template-rows:46px 36px 1fr 34px}
+.top{display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line)}
+.top b{font-size:15px;font-weight:600}.top .sp{flex:1}
+.top span{color:var(--muted)}
+.fx{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:#f6f8fa}
+.fx em{font-style:normal;font-weight:600;color:var(--acc)}
+.fx code{font:12.5px "Roboto Mono",monospace;color:#444}
+.body{display:grid;grid-template-columns:1fr 440px;min-height:0}
+.grid{overflow:hidden;position:relative}
+table{border-collapse:collapse;font-size:13px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 10px;white-space:nowrap;text-align:left}
+th{background:#f6f8fa;font-weight:500;color:var(--muted);position:sticky;top:0}
+th small{display:block;font-size:11px;color:#8c959f;font-weight:400}
+td.n{text-align:right;font-family:"Roboto Mono",monospace;font-size:12.5px}
+.rh{background:#f6f8fa;color:#8c959f;text-align:right;width:36px}
+.s{background:var(--sel)}
+th.s{background:#aceebb;color:#0f5323}
+.pop{position:absolute;left:250px;top:142px;width:330px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #1f232826;padding:12px}
+.pop h4{margin:0 0 8px;font-size:13px;font-weight:600}
+.pop .o{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:6px}
+.pop .o.on{background:#f0fdf4;outline:1px solid #86efac}
+.pop .o i{width:26px;height:20px;border:1.5px solid var(--acc);border-radius:3px;flex:none}
+.pop input{width:100%;margin-top:8px;font:14px "Roboto Flex";border:1px solid #c9d1d9;border-radius:6px;padding:7px 9px}
+.dock{border-left:1px solid var(--line);display:grid;grid-template-rows:auto 1fr auto;background:#fbfcfd}
+.dh{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-weight:600}
+.dh span{color:var(--muted);font-weight:400}
+.fig{height:330px;margin:10px 12px 0;--f1:#8c959f;--f2:#cf222e;--f3:#0969da}
+.sum{padding:0 14px 12px;font-size:13px}
+.sum table{width:100%;margin-top:6px}
+.sum td,.sum th{padding:4px 8px}
+.tabs{display:flex;gap:0;border-top:1px solid var(--line);background:#f6f8fa;align-items:stretch}
+.tabs span{padding:7px 16px;border-right:1px solid var(--line);color:var(--muted)}
+.tabs .on{background:#fff;color:var(--ink);font-weight:500;border-top:2px solid var(--acc)}
+.tabs .fg{color:var(--acc)}
+</style></head><body>
+<div class="stage">
+ <div class="top"><b>il6-drug-a</b><span>samples ⨝ expression · filtered gene = IL6</span><span class="sp"></span><span>Read-only</span><span>36 rows</span></div>
+ <div class="fx"><em>2 columns selected</em><code>treatment, log2_cpm  ·  where timepoint_h = 24</code></div>
+ <div class="body">
+  <div class="grid">
+   <table id="t"></table>
+   <div class="pop"><h4>Plot treatment against log2_cpm</h4>
+    <div class="o on"><i></i>Boxplot with points · recommended for n = 6</div>
+    <div class="o"><i style="border-radius:50% 50% 3px 3px"></i>Violin</div>
+    <div class="o"><i style="border-width:0 0 0 1.5px;border-radius:0"></i>Bar of means ± SD</div>
+    <input id="ask" value="boxplot, 24 h only, test drug A vs vehicle"></div>
+  </div>
+  <aside class="dock"><div class="dh">Figure 1 <span>from selection · live</span></div>
+   <div><div class="fig" data-fig="box" data-w="410" data-h="330"></div>
+    <div class="sum"><table><tr><th>group</th><th>n</th><th>median</th><th>IQR</th></tr><tr><td>vehicle</td><td class="n">6</td><td class="n">3.72</td><td class="n">0.21</td></tr><tr><td>drug_a</td><td class="n">6</td><td class="n">6.23</td><td class="n">0.37</td></tr><tr><td>drug_b</td><td class="n">6</td><td class="n">4.53</td><td class="n">0.19</td></tr></table></div></div>
+   <div class="sum" style="color:var(--muted)">Change the selection or filter and the figure redraws. Pin it to keep this version.</div>
+  </aside>
+ </div>
+ <div class="tabs"><span>samples</span><span class="on">samples ⨝ expression</span><span>de_results</span><span>dose_response</span><span class="fg">▣ Figure 1</span><span class="fg">▣ Figure 2</span><span>+</span></div>
+</div>
+<script src="assets/bh.js"></script><script>
+{const tr=["vehicle","drug_a","drug_b"];let h='<tr><th class="rh"></th><th>sample_id<small>str</small></th><th class="s">treatment<small>3 levels</small></th><th>dose_um<small>µM</small></th><th>timepoint_h<small>h</small></th><th>batch</th><th>gene</th><th class="s">log2_cpm<small>num</small></th><th>viability_pct<small>%</small></th></tr>';
+let r=1;BH.il6.forEach((g,gi)=>g.v.forEach((v,j)=>{const id="S"+String(gi*12+j+7).padStart(2,"0");h+=`<tr><td class="rh">${r++}</td><td>${id}</td><td class="s">${tr[gi]}</td><td class="n">${[0,1,10][gi]}.0</td><td class="n">24</td><td>${j%2?"B2":"B1"}</td><td>IL6</td><td class="n s">${v.toFixed(2)}</td><td class="n">${(93+((gi*7+j*3)%6)).toFixed(1)}</td></tr>`}));
+document.getElementById("t").innerHTML=h;}
+BH.init("09-sheet-first")</script>
+</body></html>

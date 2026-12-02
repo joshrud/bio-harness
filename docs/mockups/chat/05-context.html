@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Context panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/chat.css">
+<style>body{margin:0;background:#e8e6e1}</style></head><body>
+<script src="../assets/bh.js"></script><script src="../assets/chat.js"></script>
+<script>
+{
+
+const m=CH.u("What fraction of CD4 T cells make IFN-gamma after stimulation, for each donor?")
++CH.a(`<p>Across 12 donors, a median of <b>16.9%</b> of CD4 T cells made IFN-gamma after stimulation, against under 1% without it. Donor 7 was highest at 18.4%.</p>`+CH.art({fig:"flow",title:"Donor 7, CD4 vs IFN-gamma",ver:"1 of 12 donors",h:240})+`<p>I applied the gating you saved last week to every donor, so the numbers are comparable.</p>`,"Read 12 files · 6 steps");
+const ctx=`<div class="kh">Data the assistant can see</div>`+CH.ds([["12 flow files (FCS), panel A","in use"],["donors.csv · 12 rows","in use"],["Gating template, saved 24 Nov","in use","#f08c00"],["samples.csv · donor names","hidden","#adb5bd"]])
++`<div class="kh">What it knows about your columns</div><div style="font-size:13px;line-height:1.7">BV421 = CD4 · PE = IFN-gamma · FITC = CD8<br>Stim = PMA/ionomycin, 4 h<br>Donor names are personal data and are never shown to the AI</div>
+<div class="kh">Figure style</div><div class="chips"><span class="on">Lab theme</span><span>Okabe-Ito colours</span><span>Arial 8 pt</span></div>
+<div class="kh">Remembered for this project</div><div style="font-size:13px;line-height:1.7">“Always report % of parent gate”<br>“Use donor numbers, not names”</div>
+<div class="kh">Room left in this chat</div><div style="height:8px;border-radius:4px;background:var(--line)"><div style="width:38%;height:100%;border-radius:4px;background:var(--acc)"></div></div><div style="font-size:12px;color:var(--muted)">38% used. Older steps get summarised automatically.</div>`;
+CH.render("05-context",CH.app("wp",[CH.sidebar({active:"Flow donor 7 gating"}),CH.main(CH.header("IFN-gamma+ CD4 by donor","12-colour panel",[["Activity"],["Context",1],["Share"]]),m),CH.panel(["Context","Activity","Artifacts"],"Context",ctx)]));
+
+}
+</script></body></html>

@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiled REPL mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA a tiling text editor (acme-like): every word is clickable, panes are plain text, figures sit in a pane */
+:root{color-scheme:light;--body:#ffffea;--tag:#eaffff;--bord:#99994c;--tagb:#8888cc;--ink:#000;--sel:#eeee9e;--hi:#9eeeee}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:13.5px/1.5 "IBM Plex Mono",monospace}
+.stage{height:830px;display:grid;grid-template-columns:300px 1fr 470px;gap:3px;background:var(--tagb);padding:3px}
+.col{display:flex;flex-direction:column;gap:3px;background:var(--tagb);height:100%}.col>.win:last-child{flex:1}
+.win{background:var(--body);display:grid;grid-template-rows:auto 1fr}
+.win.grow{min-height:100%}
+.tag{background:var(--tag);border-bottom:1px solid var(--tagb);padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag b{font-weight:600}
+.txt{padding:6px 10px;white-space:pre-wrap}
+.s{background:var(--sel)}.h{background:var(--hi)}
+.u{color:#555}.ai{color:#000}
+.c{color:#7a7a3a}
+.fig{height:270px;background:#fff;margin:6px 10px;border:1px solid var(--bord);--fbg:#fff;--ffont:"IBM Plex Mono",monospace;--ffs:11;--f1:#8a8a5c;--f2:#c0392b;--f3:#2c3e9e}
+</style></head><body>
+<div class="stage">
+ <div class="col">
+  <div class="win"><div class="tag"><b>/proj/tumour-wes/</b> Del Snarf Get | Look</div><div class="txt">data/
+  cohort.vcf.gz        <span class="c">2.1 GB</span>
+  cohort.vep.tsv       <span class="c">annotated</span>
+  coverage.mosdepth/   <span class="c">101 samples</span>
+  clinical.csv
+  <span class="s">samples.tsv</span>
+harness.yaml
+runs/
+  wes-0412-lolli/
+  wes-0411-titv/
+  wes-0409-cov/</div></div>
+  <div class="win"><div class="tag"><b>harness.yaml</b> Put Undo</div><div class="txt">sources:
+  - type: vcf
+    path: data/cohort.vcf.gz
+    index: tabix
+  - type: tsv
+    path: data/cohort.vep.tsv
+  - type: csv
+    path: data/clinical.csv
+dictionary:
+  AF: allele frequency
+  DP: read depth
+  <span class="h">mask: [patient_name, mrn]</span></div></div>
+ </div>
+ <div class="col">
+  <div class="win grow"><div class="tag"><b>+Ask</b> Send Undo Plot Rerun Sql Clear</div><div class="txt"><span class="u">› how many variants pass filter and what is Ti/Tv?</span>
+<span class="ai">  query_vcf filter=PASS                         2,418,604 rows
+  SNVs 2,201,377   indels 217,227
+  Ti/Tv 2.09 (WES expected ~2.8–3.0 in coding,
+  lower here because UTRs are captured)</span>
+
+<span class="u">› lollipop of KRAS somatic variants, label hotspots
+  with counts, AF ≥ 0.05, DP ≥ 20</span>
+<span class="ai">  query_sql on cohort.vep.tsv           101 tumours
+  make_figure lollipop gene=KRAS         run wes-0412-lolli
+  G12 accounts for 48 of 101 (48%).
+  4 variants below DP 20 were dropped; listed in
+  runs/wes-0412-lolli/dropped.tsv</span>
+
+<span class="u">› same for TP53 but colour by consequence</span>
+<span class="ai">  …</span>
+
+<span class="u">› <span class="s">_</span></span></div></div>
+ </div>
+ <div class="col">
+  <div class="win"><div class="tag"><b>runs/wes-0412-lolli/figure.svg</b> Export Pdf Png Style</div><div class="fig" data-fig="lollipop" data-w="446" data-h="270"></div></div>
+  <div class="win"><div class="tag"><b>runs/wes-0412-lolli/query.sql</b> Rerun Edit</div><div class="txt">SELECT protein_pos, hgvsp, count(*) n
+FROM read_csv('data/cohort.vep.tsv')
+WHERE symbol = 'KRAS' AND af &gt;= 0.05
+  AND dp &gt;= 20 AND filter = 'PASS'
+GROUP BY ALL</div></div>
+  <div class="win"><div class="tag"><b>runs/wes-0412-lolli/manifest.json</b></div><div class="txt">{"inputs": {"cohort.vep.tsv":
+   "sha256:5ac1…90fe"},
+ "tools": {"duckdb": "1.3.2",
+   "matplotlib": "3.10.3"},
+ "rerun": "python script.py"}</div></div>
+ </div>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("12-acme-repl")</script>
+</body></html>

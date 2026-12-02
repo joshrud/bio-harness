@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One prompt mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA a gallery wall with one picture and one line to type into; everything else is a keystroke away */
+:root{color-scheme:light;--ink:#0d0d0d;--muted:#8a8a8a;--line:#ececec;--acc:#e0312b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif}
+.stage{height:820px;display:grid;grid-template-rows:auto 1fr auto;padding:28px 56px 34px}
+.top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted)}
+.top b{color:var(--ink);font-weight:500}
+.mid{display:grid;grid-template-columns:1fr 260px;gap:48px;align-items:center}
+.mid h1{font:300 46px/1.05 Geist;letter-spacing:-.02em;margin:0 0 6px}
+.fig{height:520px;--fink:#0d0d0d;--fgrid:#f0f0f0;--f1:#b5b5b5;--f2:#e0312b;--f3:#0d0d0d;--ffs:14}
+.side{font-size:14px;color:#444}
+.side .n{font:300 64px/1 Geist;letter-spacing:-.03em;color:var(--acc)}
+.side p{margin:6px 0 22px}
+.side dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}
+.side dt{color:var(--muted)}.side dd{margin:0}
+.cmd{border:1.5px solid var(--ink);border-radius:999px;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 24px;max-width:900px;margin:0 auto;width:100%}
+.cmd input{flex:1;border:0;font:400 20px Geist;outline:none;color:var(--ink)}
+.cmd kbd{font:12px Geist;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+.cmd button{background:var(--ink);color:#fff;border:0;border-radius:999px;width:44px;height:44px;font-size:20px}
+.sugg{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.sugg span{font-size:13px;color:#555;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.keys{text-align:center;font-size:12px;color:var(--muted);margin-top:10px}
+</style></head><body>
+<div class="stage">
+ <div class="top"><span><b>Study BX-201 · phase 2</b> · figure 4 of 9</span><span>/ data  ·  / history  ·  / style  ·  / export</span></div>
+ <div class="mid">
+  <div><h1>Overall survival by biomarker</h1><div class="fig" data-fig="km" data-w="820" data-h="500"></div></div>
+  <div class="side">
+   <div class="n">0.42</div><p>hazard ratio, biomarker-positive vs negative (95% CI 0.29 to 0.61)</p>
+   <dl><dt>Patients</dt><dd>240, 120 per group</dd><dt>Events</dt><dd>151 deaths</dd><dt>Median OS</dt><dd>26.1 vs 11.8 months</dd><dt>Model</dt><dd>Cox, stratified by region</dd><dt>Source</dt><dd>ADTTE ⨝ ADSL (CDISC ADaM)</dd><dt>Population</dt><dd>ITT, data cut 15 Nov 2026</dd><dt>Reruns</dt><dd>R script or python script.py</dd></dl>
+  </div>
+ </div>
+ <div>
+  <div class="cmd"><input id="c" value="stratify by ECOG and show the 12-month landmark"><kbd>⌘ K</kbd><button aria-label="Run">↑</button></div>
+  <div class="sugg"><span>forest plot by subgroup</span><span>censoring marks off</span><span>PFS instead of OS</span><span>CONSORT counts</span><span>show the SQL</span></div>
+  <div class="keys">← → step through versions · / opens panels · E exports</div>
+ </div>
+</div>
+<script src="assets/bh.js"></script><script>BH.init("04-one-prompt")</script>
+</body></html>
