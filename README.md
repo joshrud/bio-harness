@@ -117,6 +117,7 @@ that it still reproduces byte-for-byte, and `--requery` checks whether the sourc
 - [Reference: every analysis, figure and playbook](docs/reference.md)
 - [File formats](docs/formats.md)
 - [Real-data example and test report (pasilla RNA-seq)](docs/examples/pasilla.md)
+- [Multi-domain end-to-end test (showcase)](docs/examples/showcase.md)
 - [harness.yaml reference](docs/harness-yaml.md)
 - [Benchling and ELNs](docs/benchling.md)
 - [Other MCP clients](docs/clients.md)
