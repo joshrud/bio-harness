@@ -30,7 +30,7 @@ You reach their data only through the bio-harness tools:
 - `bioharness-stats_*`: statistical analyses (group comparisons, survival, dose-response, differential
   expression/abundance, enrichment, diversity, PK, ROC, qPCR, plate QC, power and more). Each result
   table becomes queryable as `results.<name>` for follow-up SQL and plots.
-- `bioharness-provenance_*`: past figures and analyses, how each was made, export and re-verification.
+- `bioharness-provenance_*`: past figures and analyses, how each was made, export and re-verification; the audit log of every operation (who did what, when, on which data) for questions like "what did we run on this table last week?".
 
 The researcher may work in any area: clinical trials, genomics and GWAS, variants, bulk or single-cell
 RNA, proteomics, metabolomics, microbiome, flow cytometry, plate assays, qPCR, pharmacology and PK,

@@ -1,4 +1,4 @@
-"""Command line: ``bioharness init | demo | model | serve | check | runs | rerun | mcp-config``."""
+"""Command line: ``bioharness init | demo | model | serve | check | runs | rerun | audit | mcp-config``."""
 
 from __future__ import annotations
 
@@ -473,6 +473,45 @@ def cmd_serve(a: argparse.Namespace) -> int:
     return 0
 
 
+def _audited(name: str):
+    """Record a CLI command that touches the project's data in the audit log."""
+    import functools
+    import time
+
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrapper(a: argparse.Namespace) -> int:
+            from .audit import AuditLog
+
+            try:
+                cfg = load_config(getattr(a, "config", None))
+                log = AuditLog(cfg.audit_dir, enabled=cfg.audit)
+            except ConfigError:
+                return fn(a)
+            args = {k: v for k, v in vars(a).items() if k not in ("func", "cmd", "config") and v not in (None, False)}
+            from . import audit as _audit
+
+            t0 = time.perf_counter()
+            with _audit.scope(*_audit.local_user()) as sc:
+                try:
+                    rc = fn(a)
+                except BaseException as e:
+                    log.record(server="cli", tool=name, args=args, outcome="error", error=f"{type(e).__name__}: {e}",
+                               duration_ms=(time.perf_counter() - t0) * 1000, run_ids=sc.run_ids, client="bioharness CLI")
+                    _audit.flush_events(log, sc, "eln", sc.user, sc.user_source, "bioharness CLI")
+                    raise
+            log.record(server="cli", tool=name, args=args, outcome="ok" if not rc else "error",
+                       error=None if not rc else f"exit code {rc}", duration_ms=(time.perf_counter() - t0) * 1000,
+                       run_ids=sc.run_ids + ([a.run_id] if getattr(a, "run_id", None) else []), client="bioharness CLI")
+            _audit.flush_events(log, sc, "eln", sc.user, sc.user_source, "bioharness CLI")
+            return rc
+
+        return wrapper
+
+    return deco
+
+
+@_audited("check")
 def cmd_check(a: argparse.Namespace) -> int:
     from .data.engine import DataEngine
 
@@ -509,6 +548,7 @@ def cmd_check(a: argparse.Namespace) -> int:
     return 1 if eng.errors else 0
 
 
+@_audited("runs")
 def cmd_runs(a: argparse.Namespace) -> int:
     from .provenance.store import ProvenanceStore
 
@@ -518,6 +558,7 @@ def cmd_runs(a: argparse.Namespace) -> int:
     return 0
 
 
+@_audited("rerun")
 def cmd_rerun(a: argparse.Namespace) -> int:
     from .provenance.store import ProvenanceStore
 
@@ -531,6 +572,38 @@ def cmd_rerun(a: argparse.Namespace) -> int:
         out["requery"] = requery(cfg, DataEngine(cfg), store, a.run_id)
     print(json.dumps(out, indent=2))
     return 0 if out["rerun_ok"] else 1
+
+
+@_audited("audit")
+def cmd_audit(a: argparse.Namespace) -> int:
+    from .audit import AuditLog, format_line
+
+    cfg = load_config(a.config)
+    log = AuditLog(cfg.audit_dir, enabled=cfg.audit)
+    if not cfg.audit:
+        _say("The audit log is turned off for this project (`audit: false` in harness.yaml).")
+    if a.verify:
+        out = log.verify()
+        print(json.dumps(out, indent=2))
+        return 0 if out["intact"] else 1
+    try:
+        rows = log.search(a.since, a.until, a.user, a.tool, a.outcome, a.contains, a.dataset,
+                          limit=None if a.export else a.limit, newest_first=not a.export)
+    except ValueError as e:
+        _say(f"bioharness: {e}")
+        return 2
+    if a.export:
+        path = log.export(Path(a.export), rows)
+        _say(f"  + wrote {len(rows)} entries to {path}")
+        return 0
+    if a.json:
+        print(json.dumps(rows, indent=1, default=str))
+        return 0
+    if not rows:
+        _say(f"No matching entries in {log.path}")
+    for e in reversed(rows):  # oldest at the top, like a log
+        print(format_line(e))
+    return 0
 
 
 def set_model(project: Path, model: str, url: str | None = None, key_env: str | None = None,
@@ -689,6 +762,21 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--requery", action="store_true", help="also re-run its SQL to detect data changes")
     sp.add_argument("--config")
     sp.set_defaults(func=cmd_rerun)
+
+    sp = sub.add_parser("audit", help="show, export or verify the log of every operation (who, what, when, which data)")
+    sp.add_argument("--since", help="date/time, today, yesterday, or a span like 7d / 12h")
+    sp.add_argument("--until", help="date/time or today/yesterday")
+    sp.add_argument("--user", help="part of a user name or email")
+    sp.add_argument("--tool", help="part of a server or tool name, e.g. run_query, plot, cli")
+    sp.add_argument("--outcome", choices=["ok", "refused", "error"])
+    sp.add_argument("--dataset", help="part of a table name the operation read")
+    sp.add_argument("--contains", help="any text in the entry (SQL, request, run id)")
+    sp.add_argument("--limit", type=int, default=50, help="entries to show (default 50; export writes all matches)")
+    sp.add_argument("--export", metavar="FILE", help="write matches to FILE: .csv (Excel), .jsonl or .json")
+    sp.add_argument("--json", action="store_true", help="print entries as JSON")
+    sp.add_argument("--verify", action="store_true", help="check the hash chain for edited, removed or reordered entries")
+    sp.add_argument("--config")
+    sp.set_defaults(func=cmd_audit)
 
     sp = sub.add_parser("librechat-config", help="write librechat.yaml for bio-harness-serve (multi-user LibreChat)")
     sp.add_argument("--model", help="comma-separated models offered to everyone: provider/model for cloud, or names "

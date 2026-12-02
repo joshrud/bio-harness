@@ -5,6 +5,15 @@
 Two ways to ship bio-harness, sharing one core, and more lab notebooks.
 
 ### Added
+- **Audit log** of every operation: each MCP tool call on every server (queries, table browsing, lookups,
+  figures, analyses, exports, refused and failed attempts) and the CLI commands that touch data, appended to
+  `bioharness_audit/audit.jsonl` with UTC time, user, arguments, tables read, outcome or error, duration and
+  the provenance run it created. ELN/LIMS fetches are logged as their own `eln_sync` entries. Hash-chained (HMAC with `BIOHARNESS_AUDIT_KEY`) so edits and deletions show
+  up in `bioharness audit --verify`. Search, export (CSV/JSONL/JSON) and verify it in plain English through
+  the new `audit_log`, `export_audit_log` and `verify_audit_log` tools, or with `bioharness audit`.
+  Multi-user servers take the signed-in user from an `X-Bioharness-User` header when
+  `BIOHARNESS_TRUST_USER_HEADER=1`. Settings: `audit` and `audit_dir` in harness.yaml. See [docs/audit.md](docs/audit.md).
+- Run folders record the `user` who made them.
 - **Eight more lab notebooks/LIMS as read-only sources** over their APIs: eLabFTW, RSpace, SciNote, Labguru,
   Revvity Signals Notebook, CDD Vault, LabArchives and openBIS. Records are flattened into tables (custom
   fields become columns), cached as Parquet and queried with SQL like any file. Each ships a mock server

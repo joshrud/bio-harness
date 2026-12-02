@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from ..config import ConfigError
 from ..data.engine import QueryRejected
-from .common import App, dumps, error_text
+from .common import App, AuditedServer, dumps, error_text
 
 INSTRUCTIONS = """Read-only access to the researcher's own data (files and databases) through DuckDB SQL.
 Start with list_tables and get_data_dictionary, then describe_table / column_profile / search_schema
@@ -18,8 +17,8 @@ RO = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=Tr
 SAFE_ERRORS = (QueryRejected, ConfigError, ValueError)
 
 
-def build(app: App) -> MCPServer:
-    mcp = MCPServer("bioharness-data", instructions=INSTRUCTIONS)
+def build(app: App) -> AuditedServer:
+    mcp = AuditedServer(app, "bioharness-data", instructions=INSTRUCTIONS)
 
     @mcp.tool(annotations=RO)
     def list_tables() -> str:

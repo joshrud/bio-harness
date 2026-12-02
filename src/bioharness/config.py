@@ -63,6 +63,8 @@ class HarnessConfig:
     style: dict[str, Any] = field(default_factory=dict)
     themes: dict[str, Any] = field(default_factory=dict)  # inline saved themes
     themes_dir: Path = Path("bioharness_themes")
+    audit: bool = True  # append-only log of every operation (see bioharness/audit.py)
+    audit_dir: Path = Path("bioharness_audit")
     path: Path | None = None
 
     @property
@@ -157,6 +159,12 @@ def load_config(path: Path | str | None = None) -> HarnessConfig:
     themes_dir = Path(raw.get("themes_dir") or "bioharness_themes").expanduser()
     if not themes_dir.is_absolute():
         themes_dir = root / themes_dir
+    audit_dir = Path(raw.get("audit_dir") or "bioharness_audit").expanduser()
+    if not audit_dir.is_absolute():
+        audit_dir = root / audit_dir
+    audit = raw.get("audit", True)
+    if not isinstance(audit, bool):
+        raise ConfigError("`audit:` must be true or false")
     style = raw.get("style") or {}
     themes = raw.get("themes") or {}
     if not isinstance(style, dict):
@@ -176,5 +184,7 @@ def load_config(path: Path | str | None = None) -> HarnessConfig:
         style=style,
         themes=themes,
         themes_dir=themes_dir,
+        audit=audit,
+        audit_dir=audit_dir,
         path=cfg_path,
     )

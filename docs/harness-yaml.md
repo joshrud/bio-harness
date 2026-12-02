@@ -67,6 +67,8 @@ themes:                             # optional named styles; also saved as files
 themes_dir: bioharness_themes       # where save_theme writes project themes (commit it to share)
 
 runs_dir: bioharness_runs           # where figure folders go
+audit: true                         # log every operation (who, what, when, which data); see audit.md
+audit_dir: bioharness_audit         # where audit.jsonl and its exports go
 ```
 
 ## Source types

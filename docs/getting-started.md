@@ -58,6 +58,7 @@ where the files are.
 bioharness runs                       # recent figures
 bioharness rerun <run id>             # re-render from the stored data; compares hashes
 bioharness rerun <run id> --requery   # also re-run the SQL to see if the source data changed
+bioharness audit --since 7d           # every operation this week: who, what, which tables, outcome
 ```
 
 Each `bioharness_runs/<run id>/` folder holds `figure.png/.svg`, `data.parquet` (+ `data.csv`),

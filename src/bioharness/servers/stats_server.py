@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from ..config import ConfigError
 from ..data.engine import QueryRejected
 from ..plot.sandbox import CodeRejected
 from ..stats import service as svc
-from .common import App, dumps, error_text
+from .common import App, AuditedServer, dumps, error_text
 
 INSTRUCTIONS = """Statistics for the researcher's data: group comparisons, correlation, contingency tables,
 regression, survival, dose-response, standard curves, plate QC, qPCR, ROC, method agreement, per-feature
@@ -23,8 +22,8 @@ query or plot right away as results.<name>. Call get_playbook for the domain bef
 SAFE_ERRORS = (QueryRejected, CodeRejected, ConfigError, ValueError)
 
 
-def build(app: App) -> MCPServer:
-    mcp = MCPServer("bioharness-stats", instructions=INSTRUCTIONS)
+def build(app: App) -> AuditedServer:
+    mcp = AuditedServer(app, "bioharness-stats", instructions=INSTRUCTIONS)
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
     def list_analyses() -> str:
