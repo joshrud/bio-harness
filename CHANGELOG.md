@@ -12,6 +12,11 @@
   Multi-user servers take the signed-in user from an `X-Bioharness-User` header when
   `BIOHARNESS_TRUST_USER_HEADER=1`. Settings: `audit` and `audit_dir` in harness.yaml. See [docs/audit.md](docs/audit.md).
 - Run folders record the `user` who made them.
+- **Eight more lab notebooks/LIMS as read-only sources** over their APIs: eLabFTW, RSpace, SciNote, Labguru,
+  Revvity Signals Notebook, CDD Vault, LabArchives and openBIS. Records are flattened into tables (custom
+  fields become columns), cached as Parquet and queried with SQL like any file. Each ships a mock server
+  (`options: {mock: true}`) so it can be tried and tested without an account. See [docs/eln.md](docs/eln.md).
+- `bioharness init --eln TYPE` adds a starter source with credentials read from environment variables.
 
 ## 0.2.0
 

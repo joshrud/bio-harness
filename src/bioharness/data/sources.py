@@ -377,3 +377,6 @@ class BenchlingWarehouseConnector(PostgresConnector):
 
 def known_types() -> list[str]:
     return sorted(REGISTRY)
+
+
+from . import eln  # noqa: E402,F401  (registers the REST-API ELN connectors)

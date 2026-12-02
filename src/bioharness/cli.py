@@ -250,12 +250,25 @@ def cmd_init(a: argparse.Namespace) -> int:
     sources = _guess_sources(project, a.data or [])
     if a.benchling_dsn_env:
         sources.append({"name": "benchling", "type": "benchling", "dsn": f"env:{a.benchling_dsn_env}"})
+    for typ in dict.fromkeys(a.eln or []):
+        sources.append(eln_stub(typ))
     if not sources:
         _say("  ! no data found. Put files in ./data, or pass --data PATH (repeatable). Writing an empty config.")
     cfg_path = write_harness_yaml(project, sources, a.name, a.force)
     _install_clients(project, cfg_path, a)
     _next_steps(project, a.client)
     return 0
+
+
+def eln_stub(typ: str) -> dict[str, Any]:
+    """A harness.yaml entry for an ELN API, with credentials read from environment variables."""
+    from bioharness.data.sources import REGISTRY
+
+    cls = REGISTRY[typ]
+    secrets = [v[4:] for v in cls.setup.values() if isinstance(v, str) and v.startswith("env:")]
+    _say(f"  + added a {cls.label} source: edit its url in harness.yaml, then set {', '.join(secrets)} "
+         f"(or add `mock: true` to try it without an account)")
+    return {"name": typ, "type": typ, "options": {**cls.setup, "refresh_minutes": 60}}
 
 
 def _install_clients(project: Path, cfg_path: Path, a: argparse.Namespace) -> None:
@@ -618,6 +631,11 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--name", help="project name")
     sp.add_argument("--benchling-dsn-env", metavar="VAR",
                     help="connect the Benchling data warehouse using the DSN in environment variable VAR")
+    from bioharness.data.eln import api_types
+
+    sp.add_argument("--eln", action="append", choices=api_types(), metavar="TYPE",
+                    help="add an electronic lab notebook / LIMS source, read-only over its API (repeatable): "
+                         + ", ".join(api_types()))
     client_arg(sp)
     sp.set_defaults(func=cmd_init)
 
