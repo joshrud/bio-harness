@@ -42,7 +42,7 @@ It ships:
 
 | Piece | What it does |
 |---|---|
-| `bioharness-data` MCP server | Read-only SQL over your files and databases via DuckDB: CSV/TSV/Parquet/Excel folders, [~25 bio file formats](docs/formats.md), DuckDB, SQLite, Postgres, MySQL and the **Benchling data warehouse**. Schema browsing, profiling, fuzzy column search, your data dictionary. |
+| `bioharness-data` MCP server | Read-only SQL over your files and databases via DuckDB: CSV/TSV/Parquet/Excel folders, [~25 bio file formats](docs/formats.md), DuckDB, SQLite, Postgres, MySQL, the **Benchling data warehouse**, and [eight more lab notebooks/LIMS](docs/eln.md) over their APIs (eLabFTW, RSpace, SciNote, Labguru, Signals Notebook, CDD Vault, LabArchives, openBIS). Schema browsing, profiling, fuzzy column search, your data dictionary. |
 | `bioharness-stats` MCP server | [18 analyses](docs/reference.md#analyses) on top of established libraries (lifelines, PyDESeq2, statsmodels, SciPy): group comparisons, regression and mixed models, survival, dose-response, standard curves, differential features, enrichment, diversity, PCA, PK, ROC, agreement, qPCR, plate QC, power. Result tables become queryable as `results.<name>`. |
 | `bioharness-plot` MCP server | [30 figure templates](docs/reference.md#figures) from general (box, bar, line, scatter, heatmap) to domain figures (Kaplan-Meier, forest, Manhattan, oncoprint, UMAP, dose-response, plate heatmap...), or sandboxed custom code. Full styling: journal presets, colour-blind-safe palettes with an automatic check, sizes in mm, saved lab themes. See [plot styling](docs/plot-styling.md). |
 | `bioharness-provenance` MCP server | One folder per figure or analysis: SQL, data snapshot, script, package versions and hashes. List, export as a zip, re-verify, and detect when the underlying data has changed. |
@@ -116,7 +116,11 @@ Other clients: `bioharness init --client claude-code` writes `.mcp.json`;
 - **Benchling's hosted MCP server** (notebook entries, registry, inventory): `bioharness init --benchling-tenant <tenant>`.
 - **No Benchling account?** `bioharness demo` includes a mock warehouse with the same table layout.
 
-Details and the ELN roadmap: [docs/benchling.md](docs/benchling.md).
+- **Other notebooks**: eLabFTW, RSpace, SciNote, Labguru, Revvity Signals Notebook, CDD Vault, LabArchives and
+  openBIS, read-only over their APIs: `bioharness init --eln elabftw` (repeatable). Each has a built-in mock
+  (`mock: true`) so you can try it without an account.
+
+Details: [docs/benchling.md](docs/benchling.md) and [docs/eln.md](docs/eln.md).
 
 ## Safety and reproducibility
 
@@ -139,7 +143,7 @@ that it still reproduces byte-for-byte, and `--requery` checks whether the sourc
 - [Real-data example and test report (pasilla RNA-seq)](docs/examples/pasilla.md)
 - [Multi-domain end-to-end test (showcase)](docs/examples/showcase.md)
 - [harness.yaml reference](docs/harness-yaml.md)
-- [Benchling and ELNs](docs/benchling.md)
+- [Benchling](docs/benchling.md) and [other ELNs/LIMS](docs/eln.md)
 - [Other MCP clients](docs/clients.md)
 - [Security model](docs/security.md)
 - [Landscape review and design rationale](docs/landscape.md)

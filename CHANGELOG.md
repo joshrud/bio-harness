@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-Two ways to ship bio-harness, sharing one core.
+Two ways to ship bio-harness, sharing one core, and more lab notebooks.
 
 ### Added
+- **Eight more lab notebooks/LIMS as read-only sources** over their APIs: eLabFTW, RSpace, SciNote, Labguru,
+  Revvity Signals Notebook, CDD Vault, LabArchives and openBIS. Records are flattened into tables (custom
+  fields become columns), cached as Parquet and queried with SQL like any file. Each ships a mock server
+  (`options: {mock: true}`) so it can be tried and tested without an account. See [docs/eln.md](docs/eln.md).
+- `bioharness init --eln TYPE` adds a starter source with credentials read from environment variables.
 - **Model choice**: `bioharness model` and `init --model` pick a cloud model (`provider/model`, any of the
   ~300 providers in opencode's catalog, key from the environment) or a self-hosted OpenAI-compatible server
   (`--url`: Ollama, vLLM, LM Studio, llama.cpp, LiteLLM). `bioharness model --list` shows the common providers.

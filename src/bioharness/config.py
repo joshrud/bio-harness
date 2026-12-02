@@ -26,7 +26,7 @@ class ConfigError(ValueError):
 @dataclass
 class Source:
     name: str
-    type: str  # file | dir | duckdb | sqlite | postgres | mysql
+    type: str  # file | dir | duckdb | sqlite | postgres | mysql | benchling | an ELN API type
     path: Path | None = None
     dsn: str | None = None  # for postgres/mysql; may be "env:VARNAME"
     options: dict[str, Any] = field(default_factory=dict)
@@ -139,7 +139,8 @@ def load_config(path: Path | str | None = None) -> HarnessConfig:
             raise ConfigError(f"source '{name}': unknown type '{typ}'. Known: {sorted(REGISTRY)}")
         if typ in DSN_TYPES and not s.get("dsn") and not (typ == "benchling" and p is not None):
             raise ConfigError(f"source '{name}': {typ} needs `dsn` (e.g. dsn: env:PG_DSN)")
-        if typ not in DSN_TYPES and p is None:
+        api = getattr(REGISTRY[typ], "api", False)
+        if typ not in DSN_TYPES and p is None and not api:
             raise ConfigError(f"source '{name}': {typ} needs `path`")
         sources.append(
             Source(name=name, type=typ, path=p, dsn=s.get("dsn"), options=dict(s.get("options") or {}))
