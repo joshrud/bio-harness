@@ -1,4 +1,4 @@
-"""Command line: ``bioharness init | demo | serve | check | runs | rerun | mcp-config``."""
+"""Command line: ``bioharness init | demo | model | serve | check | runs | rerun | audit | mcp-config``."""
 
 from __future__ import annotations
 
@@ -250,6 +250,8 @@ def cmd_init(a: argparse.Namespace) -> int:
     sources = _guess_sources(project, a.data or [])
     if a.benchling_dsn_env:
         sources.append({"name": "benchling", "type": "benchling", "dsn": f"env:{a.benchling_dsn_env}"})
+    for typ in dict.fromkeys(a.eln or []):
+        sources.append(eln_stub(typ))
     if not sources:
         _say("  ! no data found. Put files in ./data, or pass --data PATH (repeatable). Writing an empty config.")
     cfg_path = write_harness_yaml(project, sources, a.name, a.force)
@@ -258,11 +260,24 @@ def cmd_init(a: argparse.Namespace) -> int:
     return 0
 
 
+def eln_stub(typ: str) -> dict[str, Any]:
+    """A harness.yaml entry for an ELN API, with credentials read from environment variables."""
+    from bioharness.data.sources import REGISTRY
+
+    cls = REGISTRY[typ]
+    secrets = [v[4:] for v in cls.setup.values() if isinstance(v, str) and v.startswith("env:")]
+    _say(f"  + added a {cls.label} source: edit its url in harness.yaml, then set {', '.join(secrets)} "
+         f"(or add `mock: true` to try it without an account)")
+    return {"name": typ, "type": typ, "options": {**cls.setup, "refresh_minutes": 60}}
+
+
 def _install_clients(project: Path, cfg_path: Path, a: argparse.Namespace) -> None:
     clients = {"opencode", "claude-code"} if a.client == "all" else {a.client}
     add = list(dict.fromkeys(getattr(a, "add", None) or []))
     if "opencode" in clients:
         install_opencode(project, cfg_path, a.benchling_tenant, a.force, add)
+        if getattr(a, "model", None):
+            set_model(project, a.model, a.llm_url, a.llm_key_env, a.llm_context)
     if "claude-code" in clients:
         install_claude_code(project, cfg_path, a.force, add)
     for name in add:
@@ -458,6 +473,45 @@ def cmd_serve(a: argparse.Namespace) -> int:
     return 0
 
 
+def _audited(name: str):
+    """Record a CLI command that touches the project's data in the audit log."""
+    import functools
+    import time
+
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrapper(a: argparse.Namespace) -> int:
+            from .audit import AuditLog
+
+            try:
+                cfg = load_config(getattr(a, "config", None))
+                log = AuditLog(cfg.audit_dir, enabled=cfg.audit)
+            except ConfigError:
+                return fn(a)
+            args = {k: v for k, v in vars(a).items() if k not in ("func", "cmd", "config") and v not in (None, False)}
+            from . import audit as _audit
+
+            t0 = time.perf_counter()
+            with _audit.scope(*_audit.local_user()) as sc:
+                try:
+                    rc = fn(a)
+                except BaseException as e:
+                    log.record(server="cli", tool=name, args=args, outcome="error", error=f"{type(e).__name__}: {e}",
+                               duration_ms=(time.perf_counter() - t0) * 1000, run_ids=sc.run_ids, client="bioharness CLI")
+                    _audit.flush_events(log, sc, "eln", sc.user, sc.user_source, "bioharness CLI")
+                    raise
+            log.record(server="cli", tool=name, args=args, outcome="ok" if not rc else "error",
+                       error=None if not rc else f"exit code {rc}", duration_ms=(time.perf_counter() - t0) * 1000,
+                       run_ids=sc.run_ids + ([a.run_id] if getattr(a, "run_id", None) else []), client="bioharness CLI")
+            _audit.flush_events(log, sc, "eln", sc.user, sc.user_source, "bioharness CLI")
+            return rc
+
+        return wrapper
+
+    return deco
+
+
+@_audited("check")
 def cmd_check(a: argparse.Namespace) -> int:
     from .data.engine import DataEngine
 
@@ -494,6 +548,7 @@ def cmd_check(a: argparse.Namespace) -> int:
     return 1 if eng.errors else 0
 
 
+@_audited("runs")
 def cmd_runs(a: argparse.Namespace) -> int:
     from .provenance.store import ProvenanceStore
 
@@ -503,6 +558,7 @@ def cmd_runs(a: argparse.Namespace) -> int:
     return 0
 
 
+@_audited("rerun")
 def cmd_rerun(a: argparse.Namespace) -> int:
     from .provenance.store import ProvenanceStore
 
@@ -516,6 +572,105 @@ def cmd_rerun(a: argparse.Namespace) -> int:
         out["requery"] = requery(cfg, DataEngine(cfg), store, a.run_id)
     print(json.dumps(out, indent=2))
     return 0 if out["rerun_ok"] else 1
+
+
+@_audited("audit")
+def cmd_audit(a: argparse.Namespace) -> int:
+    from .audit import AuditLog, format_line
+
+    cfg = load_config(a.config)
+    log = AuditLog(cfg.audit_dir, enabled=cfg.audit)
+    if not cfg.audit:
+        _say("The audit log is turned off for this project (`audit: false` in harness.yaml).")
+    if a.verify:
+        out = log.verify()
+        print(json.dumps(out, indent=2))
+        return 0 if out["intact"] else 1
+    try:
+        rows = log.search(a.since, a.until, a.user, a.tool, a.outcome, a.contains, a.dataset,
+                          limit=None if a.export else a.limit, newest_first=not a.export)
+    except ValueError as e:
+        _say(f"bioharness: {e}")
+        return 2
+    if a.export:
+        path = log.export(Path(a.export), rows)
+        _say(f"  + wrote {len(rows)} entries to {path}")
+        return 0
+    if a.json:
+        print(json.dumps(rows, indent=1, default=str))
+        return 0
+    if not rows:
+        _say(f"No matching entries in {log.path}")
+    for e in reversed(rows):  # oldest at the top, like a log
+        print(format_line(e))
+    return 0
+
+
+def set_model(project: Path, model: str, url: str | None = None, key_env: str | None = None,
+              context: int | None = None) -> None:
+    """Point the project's opencode.json at a cloud model or a self-hosted OpenAI-compatible server."""
+    from .models import opencode_model_config
+
+    from .models import LOCAL_PROVIDER
+
+    new = opencode_model_config(model, url, key_env, context)
+    path = project / "opencode.json"
+    try:
+        old = json.loads(path.read_text()) if path.exists() else {}
+    except json.JSONDecodeError:
+        _merge_json(path, new, force=False)  # prints the block to add by hand
+        return
+    if "small_model" not in new and str(old.get("small_model", "")).startswith(LOCAL_PROVIDER + "/"):
+        old.pop("small_model")  # switching from a self-hosted model back to the cloud
+    path.write_text(json.dumps(_deep_merge(old, new), indent=2) + "\n")
+    _say(f"  + model: {model}" + (f" served at {url}" if url else ""))
+
+
+def cmd_model(a: argparse.Namespace) -> int:
+    from .models import describe, provider_table
+
+    project = Path(a.dir).expanduser().resolve()
+    if a.list:
+        print(provider_table())
+        return 0
+    if a.model:
+        try:
+            set_model(project, a.model, a.llm_url, a.llm_key_env, a.llm_context)
+        except ValueError as e:
+            _say(f"bioharness: {e}")
+            return 2
+    oc = project / "opencode.json"
+    current = None
+    if oc.exists():
+        try:
+            current = json.loads(oc.read_text()).get("model")
+        except json.JSONDecodeError:
+            pass
+    print(describe(current))
+    return 0
+
+
+def cmd_librechat_config(a: argparse.Namespace) -> int:
+    import os
+
+    from .integrations.librechat import MARKER, build, render
+
+    models = [m.strip() for m in (a.model or os.environ.get("BIOHARNESS_MODELS")
+                                  or os.environ.get("BIOHARNESS_MODEL") or "").split(",") if m.strip()]
+    url = a.llm_url or os.environ.get("BIOHARNESS_LLM_URL") or None
+    key_env = a.llm_key_env or os.environ.get("BIOHARNESS_LLM_KEY_ENV") or None
+    text = render(build(models, url, key_env, a.mcp_url))
+    if not a.out:
+        print(text, end="")
+        return 0
+    out = Path(a.out)
+    if out.exists() and not out.read_text().startswith(MARKER) and not a.force:
+        _say(f"  = keeping {out} (it was edited by hand; --force to regenerate)")
+        return 0
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text)
+    _say(f"  + wrote {out} ({len(models)} model(s))")
+    return 0
 
 
 def cmd_mcp_config(a: argparse.Namespace) -> int:
@@ -540,6 +695,21 @@ def main(argv: list[str] | None = None) -> int:
                         help="also register a public bio MCP server (repeatable): " + ", ".join(
                             f"{k} ({v['about'].split(': ', 1)[1]})" for k, v in EXTRA_SERVERS.items()))
         sp.add_argument("--force", action="store_true", help="overwrite existing files")
+        model_args(sp, positional=False)
+
+    def model_args(sp, positional: bool):
+        if positional:
+            sp.add_argument("model", nargs="?", help="provider/model for a cloud model (e.g. anthropic/claude-sonnet-5-5), "
+                                                      "or the model name on your own server with --url (e.g. qwen3:14b)")
+        else:
+            sp.add_argument("--model", help="opencode model: provider/model, or a self-hosted model name with --llm-url")
+        sp.add_argument("--url" if positional else "--llm-url", dest="llm_url", metavar="URL",
+                        help="OpenAI-compatible base URL of a self-hosted model, e.g. http://localhost:11434/v1 (Ollama), "
+                             "http://localhost:8000/v1 (vLLM)")
+        sp.add_argument("--key-env" if positional else "--llm-key-env", dest="llm_key_env", metavar="VAR",
+                        help="environment variable holding the self-hosted server's API key, if it needs one")
+        sp.add_argument("--context" if positional else "--llm-context", dest="llm_context", type=int, metavar="TOKENS",
+                        help="context window of the self-hosted model, so opencode compacts long chats in time")
 
     sp = sub.add_parser("init", help="set up bio-harness in a project folder")
     sp.add_argument("dir", nargs="?", default=".")
@@ -547,6 +717,11 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--name", help="project name")
     sp.add_argument("--benchling-dsn-env", metavar="VAR",
                     help="connect the Benchling data warehouse using the DSN in environment variable VAR")
+    from bioharness.data.eln import api_types
+
+    sp.add_argument("--eln", action="append", choices=api_types(), metavar="TYPE",
+                    help="add an electronic lab notebook / LIMS source, read-only over its API (repeatable): "
+                         + ", ".join(api_types()))
     client_arg(sp)
     sp.set_defaults(func=cmd_init)
 
@@ -566,6 +741,12 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--dir", help="project folder (default: tutorial-<dataset>)")
     client_arg(sp)
     sp.set_defaults(func=lambda a: __import__("bioharness.tutorials.cli", fromlist=["run"]).run(a))
+
+    sp = sub.add_parser("model", help="choose the language model: a cloud provider or a self-hosted server")
+    sp.add_argument("--dir", default=".", help="project folder (default: current)")
+    sp.add_argument("--list", action="store_true", help="list common cloud providers and the key each needs")
+    model_args(sp, positional=True)
+    sp.set_defaults(func=cmd_model)
 
     sp = sub.add_parser("serve", help="run one MCP server (used by MCP clients)")
     sp.add_argument("server", choices=SERVERS)
@@ -589,6 +770,32 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--config")
     sp.set_defaults(func=cmd_rerun)
 
+    sp = sub.add_parser("audit", help="show, export or verify the log of every operation (who, what, when, which data)")
+    sp.add_argument("--since", help="date/time, today, yesterday, or a span like 7d / 12h")
+    sp.add_argument("--until", help="date/time or today/yesterday")
+    sp.add_argument("--user", help="part of a user name or email")
+    sp.add_argument("--tool", help="part of a server or tool name, e.g. run_query, plot, cli")
+    sp.add_argument("--outcome", choices=["ok", "refused", "error"])
+    sp.add_argument("--dataset", help="part of a table name the operation read")
+    sp.add_argument("--contains", help="any text in the entry (SQL, request, run id)")
+    sp.add_argument("--limit", type=int, default=50, help="entries to show (default 50; export writes all matches)")
+    sp.add_argument("--export", metavar="FILE", help="write matches to FILE: .csv (Excel), .jsonl or .json")
+    sp.add_argument("--json", action="store_true", help="print entries as JSON")
+    sp.add_argument("--verify", action="store_true", help="check the hash chain for edited, removed or reordered entries")
+    sp.add_argument("--config")
+    sp.set_defaults(func=cmd_audit)
+
+    sp = sub.add_parser("librechat-config", help="write librechat.yaml for bio-harness-serve (multi-user LibreChat)")
+    sp.add_argument("--model", help="comma-separated models offered to everyone: provider/model for cloud, or names "
+                                    "served at --llm-url (default: $BIOHARNESS_MODELS, then $BIOHARNESS_MODEL)")
+    sp.add_argument("--llm-url", help="OpenAI-compatible URL of a self-hosted model server (default: $BIOHARNESS_LLM_URL)")
+    sp.add_argument("--llm-key-env", help="variable holding the self-hosted server's key (default: $BIOHARNESS_LLM_KEY_ENV)")
+    sp.add_argument("--mcp-url", default="http://bioharness-{name}:8000/mcp",
+                    help="URL pattern of the bio-harness MCP servers; {name} is data, plot, stats or provenance")
+    sp.add_argument("--out", help="file to write (default: print). A hand-edited file is kept unless --force")
+    sp.add_argument("--force", action="store_true")
+    sp.set_defaults(func=cmd_librechat_config)
+
     sp = sub.add_parser("mcp-config", help="print MCP server config for a client")
     sp.add_argument("client", choices=["opencode", "claude-desktop", "claude-code", "cursor"])
     sp.add_argument("--config")
@@ -597,7 +804,7 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     try:
         return a.func(a) or 0
-    except ConfigError as e:
+    except (ConfigError, ValueError) as e:
         _say(f"bioharness: {e}")
         return 2
 

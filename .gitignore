@@ -6,3 +6,6 @@ dist/
 .pytest_cache/
 bioharness_runs/
 .bioharness/
+bioharness_audit/
+workspace/
+.env

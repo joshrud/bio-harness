@@ -21,12 +21,15 @@ npm i -g opencode-ai      # or see https://opencode.ai for other installers
 ## 2. Connect a model
 
 ```bash
-opencode auth login
+export ANTHROPIC_API_KEY=...                         # or OPENAI_API_KEY, GEMINI_API_KEY, Bedrock/Vertex/Azure...
+bioharness model anthropic/claude-sonnet-5-5
+# or a model on your own machine (Ollama, vLLM, LM Studio...):
+bioharness model qwen3:14b --url http://localhost:11434/v1
 ```
 
-Pick a provider (Anthropic, OpenAI, Bedrock/Vertex for institutional agreements, or a local model through
-Ollama for data that must stay offline). Smaller local models are noticeably worse at writing SQL and
-choosing plot parameters.
+`opencode auth login` also works and stores the key for you. Bedrock, Vertex or Azure are the usual route
+for institutional agreements; a local model keeps data offline, but smaller local models are noticeably
+worse at writing SQL and choosing plot parameters. Details: [models.md](models.md).
 
 ## 3. Point it at your data
 
@@ -55,6 +58,7 @@ where the files are.
 bioharness runs                       # recent figures
 bioharness rerun <run id>             # re-render from the stored data; compares hashes
 bioharness rerun <run id> --requery   # also re-run the SQL to see if the source data changed
+bioharness audit --since 7d           # every operation this week: who, what, which tables, outcome
 ```
 
 Each `bioharness_runs/<run id>/` folder holds `figure.png/.svg`, `data.parquet` (+ `data.csv`),

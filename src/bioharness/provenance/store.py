@@ -59,6 +59,9 @@ class ProvenanceStore:
         rid = _dt.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
         d = self.runs_dir / rid
         d.mkdir()
+        from ..audit import note_run
+
+        note_run(rid)  # links the audit-log entry for this tool call to the run folder
         return rid, d
 
     def finalize(self, run_dir: Path, meta: dict[str, Any], extra_packages: list[str] | None = None) -> dict[str, Any]:
@@ -66,8 +69,11 @@ class ProvenanceStore:
         for pat in OUTPUT_PATTERNS:
             for f in sorted(run_dir.glob(pat)):
                 outputs[f.name] = sha256_file(f)
+        from ..audit import current_user
+
         pkgs = PINNED + [p for p in (extra_packages or []) if p not in PINNED]
         meta = {
+            "user": current_user()[0],
             **meta,
             "bioharness_version": __version__,
             "python": platform.python_version(),
@@ -107,6 +113,7 @@ class ProvenanceStore:
                 {
                     "run_id": meta.get("run_id", d.name),
                     "created": meta.get("created"),
+                    "user": meta.get("user"),
                     "status": meta.get("status"),
                     "request": meta.get("request"),
                     "template": meta.get("template"),

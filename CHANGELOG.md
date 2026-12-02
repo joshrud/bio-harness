@@ -2,7 +2,35 @@
 
 ## Unreleased
 
+Two ways to ship bio-harness, sharing one core, and more lab notebooks.
+
 ### Added
+- **Audit log** of every operation: each MCP tool call on every server (queries, table browsing, lookups,
+  figures, analyses, exports, refused and failed attempts) and the CLI commands that touch data, appended to
+  `bioharness_audit/audit.jsonl` with UTC time, user, arguments, tables read, outcome or error, duration and
+  the provenance run it created. ELN/LIMS fetches are logged as their own `eln_sync` entries. Hash-chained (HMAC with `BIOHARNESS_AUDIT_KEY`) so edits and deletions show
+  up in `bioharness audit --verify`. Search, export (CSV/JSONL/JSON) and verify it in plain English through
+  the new `audit_log`, `export_audit_log` and `verify_audit_log` tools, or with `bioharness audit`.
+  Multi-user servers take the signed-in user from an `X-Bioharness-User` header when
+  `BIOHARNESS_TRUST_USER_HEADER=1`. Settings: `audit` and `audit_dir` in harness.yaml. See [docs/audit.md](docs/audit.md).
+- Run folders record the `user` who made them.
+- **Eight more lab notebooks/LIMS as read-only sources** over their APIs: eLabFTW, RSpace, SciNote, Labguru,
+  Revvity Signals Notebook, CDD Vault, LabArchives and openBIS. Records are flattened into tables (custom
+  fields become columns), cached as Parquet and queried with SQL like any file. Each ships a mock server
+  (`options: {mock: true}`) so it can be tried and tested without an account. See [docs/eln.md](docs/eln.md).
+- `bioharness init --eln TYPE` adds a starter source with credentials read from environment variables.
+- **Model choice**: `bioharness model` and `init --model` pick a cloud model (`provider/model`, any of the
+  ~300 providers in opencode's catalog, key from the environment) or a self-hosted OpenAI-compatible server
+  (`--url`: Ollama, vLLM, LM Studio, llama.cpp, LiteLLM). `bioharness model --list` shows the common providers.
+  See [docs/models.md](docs/models.md).
+- **`bio-harness` Docker image** (one scientist): opencode plus the MCP servers, browser UI on port 4096 or
+  the terminal UI, runs as the owner of the project folder, works offline. `compose.yaml` with
+  `compose.ollama.yaml` / `compose.vllm.yaml` for a local model. See [docs/docker.md](docs/docker.md).
+- **bio-harness-serve** (many users): `serve/compose.yaml` runs the MCP servers over HTTP behind LibreChat
+  with sign-on (email, OpenID Connect, SAML, LDAP) and one admin-managed list of models.
+  `bioharness librechat-config` writes its `librechat.yaml`. See [docs/serve.md](docs/serve.md).
+- CI builds both images, smoke-tests them offline (`tests/docker/smoke.sh`) and publishes
+  `ghcr.io/joshrud/bio-harness` and `ghcr.io/joshrud/bio-harness-serve` for amd64 and arm64.
 - **Tutorials on real public data**: `bioharness tutorial list | <id> | verify`. Each tutorial is a set of
   plain-English prompts with the results to expect, covering single-cell (QC, doublets, UMAP and cell types,
   composition), copy number (calling, one gene, genome-wide frequencies, raw bins), metagenomics (pie charts by
@@ -23,6 +51,7 @@
 - Analyses may read up to 20 million rows (`limits.max_rows_analysis`), so single-cell count tables fit;
   figures keep the 2 million row cap.
 - `scanpy` and `igraph` are now dependencies.
+
 
 ## 0.2.0
 

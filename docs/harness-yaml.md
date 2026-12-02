@@ -67,6 +67,8 @@ themes:                             # optional named styles; also saved as files
 themes_dir: bioharness_themes       # where save_theme writes project themes (commit it to share)
 
 runs_dir: bioharness_runs           # where figure folders go
+audit: true                         # log every operation (who, what, when, which data); see audit.md
+audit_dir: bioharness_audit         # where audit.jsonl and its exports go
 ```
 
 ## Source types
@@ -80,6 +82,7 @@ runs_dir: bioharness_runs           # where figure folders go
 | `postgres` | `dsn` | libpq string or URI; `options.schema` limits to one schema; needs the `postgres` extension |
 | `mysql` | `dsn` | needs the `mysql` extension |
 | `benchling` | `dsn` or `path` | Postgres warehouse with `sslmode=require` and schema `public`; `path` = an offline mock (DuckDB file) |
+| `elabftw`, `rspace`, `scinote`, `labguru`, `signals`, `cdd_vault`, `labarchives`, `openbis` | `options.url` + credentials | Lab notebooks over their APIs, read-only, cached as Parquet; `options.mock: true` = built-in mock. See [eln.md](eln.md) |
 
 `dsn: env:VAR` reads the connection string from an environment variable. Use a read-only database role.
-New source types (other ELNs/LIMS) are a small class in `src/bioharness/data/sources.py`.
+New source types are a small class: databases in `src/bioharness/data/sources.py`, APIs in `src/bioharness/data/eln/`.

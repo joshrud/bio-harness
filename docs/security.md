@@ -33,6 +33,15 @@ These are guard rails, not a hardened sandbox: a determined attacker with contro
 could find a way past static checks in a Python process. For a shared multi-user server, also run the plot
 server in a container with no network and a read-only data mount.
 
+## Audit log
+
+Every tool call on every server, including refused and failed ones, is appended to
+`bioharness_audit/audit.jsonl` with its time, user, arguments, tables read and outcome. Entries are
+hash-chained (HMAC-keyed when `BIOHARNESS_AUDIT_KEY` is set), so edits, deletions and reordering are
+detectable with `bioharness audit --verify`. Cutting entries off the end is not; forward the log to
+write-once storage when you need that. The user comes from an `X-Bioharness-User` header only when the
+server runs with `BIOHARNESS_TRUST_USER_HEADER=1` behind a front end that sets it. See [audit.md](audit.md).
+
 ## What leaves your machine
 
 Your data stays where it is. The model provider receives what the assistant reads through the tools: table

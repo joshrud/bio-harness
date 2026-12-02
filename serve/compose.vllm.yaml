@@ -1,0 +1,42 @@
+# Shared self-hosted model with vLLM on NVIDIA GPUs: docker compose -f compose.yaml -f compose.vllm.yaml up -d
+# Needs the NVIDIA Container Toolkit. The model is offered as VLLM_SERVED_NAME (add it to
+# BIOHARNESS_MODELS if you list cloud models too). Gated Hugging Face models need HF_TOKEN in .env.
+services:
+  vllm:
+    image: vllm/vllm-openai:${VLLM_VERSION:-latest}
+    command:
+      - --model=${VLLM_MODEL:-Qwen/Qwen3-14B}
+      - --served-model-name=${VLLM_SERVED_NAME:-bio-model}
+      - --max-model-len=${VLLM_MAX_MODEL_LEN:-32768}
+      - --enable-auto-tool-choice
+      - --tool-call-parser=${VLLM_TOOL_PARSER:-hermes}  # hermes: Qwen; llama3_json: Llama 3.x; openai: gpt-oss
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    ipc: host
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 90
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  setup:
+    environment:
+      BIOHARNESS_MODELS: ${BIOHARNESS_MODELS:-${VLLM_SERVED_NAME:-bio-model}}
+      BIOHARNESS_LLM_URL: http://vllm:8000/v1
+
+  librechat:
+    depends_on:
+      vllm: {condition: service_healthy}
+
+volumes:
+  hf-cache:

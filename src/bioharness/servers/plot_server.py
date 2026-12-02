@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver import Image
 from mcp.types import ToolAnnotations
 
 from ..config import ConfigError
@@ -14,7 +14,7 @@ from ..plot.palettes import check_colors, lookup_palette
 from ..plot.service import figure_bytes, make_figure, preview_bytes, restyle, summary_text, theme_store
 from ..plot.styles import StyleError, ThemeStore, is_color, catalog
 from ..plot.swatch import swatch_png
-from .common import App, dumps, error_text
+from .common import App, AuditedServer, dumps, error_text
 
 INSTRUCTIONS = """Makes publication-quality, reproducible figures from the researcher's data.
 Each figure = one read-only SQL query (its result becomes `df`) + a template with params, or custom
@@ -30,8 +30,8 @@ figure is checked for colour-blind-confusable group colours; report problems to 
 
 SAFE_ERRORS = (QueryRejected, CodeRejected, ConfigError, StyleError, ValueError)
 
-def build(app: App) -> MCPServer:
-    mcp = MCPServer("bioharness-plot", instructions=INSTRUCTIONS)
+def build(app: App) -> AuditedServer:
+    mcp = AuditedServer(app, "bioharness-plot", instructions=INSTRUCTIONS)
 
     def themes() -> ThemeStore:
         return theme_store(app.config)

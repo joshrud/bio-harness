@@ -22,6 +22,19 @@ therapeutic area, in industry or academia. Covered out of the box:
 
 See [domains](docs/domains.md) for the full map of questions, analyses, figures and file formats.
 
+## Two ways to run it
+
+| | **bio-harness** | **bio-harness-serve** |
+|---|---|---|
+| For | one scientist exploring their institution's data | a lab, core or institution sharing one server |
+| Interface | [opencode](https://opencode.ai) in the browser or terminal | [LibreChat](https://www.librechat.ai) in the browser |
+| Sign-in | none (your own machine) | email, OpenID Connect (Entra ID, Okta, Google...), SAML or LDAP |
+| Model | your own: a cloud key or a model on your machine | one list set by the admin; cloud keys or a shared Ollama/vLLM |
+| Install | the one-line installer below, or the `bio-harness` Docker image | `docker compose up` in [`serve/`](serve/) |
+| Docs | [getting started](docs/getting-started.md), [Docker](docs/docker.md) | [serve.md](docs/serve.md) |
+
+Both run the same MCP servers and analyses. Model choice for either: [docs/models.md](docs/models.md).
+
 bio-harness is an **add-on pack, not a new chat app**. It runs inside
 [opencode](https://opencode.ai) (an open-source terminal AI assistant) and works
 with any other MCP client too (Claude Code, Claude Desktop, Cursor, LibreChat...).
@@ -29,13 +42,14 @@ It ships:
 
 | Piece | What it does |
 |---|---|
-| `bioharness-data` MCP server | Read-only SQL over your files and databases via DuckDB: CSV/TSV/Parquet/Excel folders, [~25 bio file formats](docs/formats.md), DuckDB, SQLite, Postgres, MySQL and the **Benchling data warehouse**. Schema browsing, profiling, fuzzy column search, your data dictionary. |
+| `bioharness-data` MCP server | Read-only SQL over your files and databases via DuckDB: CSV/TSV/Parquet/Excel folders, [~25 bio file formats](docs/formats.md), DuckDB, SQLite, Postgres, MySQL, the **Benchling data warehouse**, and [eight more lab notebooks/LIMS](docs/eln.md) over their APIs (eLabFTW, RSpace, SciNote, Labguru, Signals Notebook, CDD Vault, LabArchives, openBIS). Schema browsing, profiling, fuzzy column search, your data dictionary. |
 | `bioharness-stats` MCP server | [18 analyses](docs/reference.md#analyses) on top of established libraries (lifelines, PyDESeq2, statsmodels, SciPy): group comparisons, regression and mixed models, survival, dose-response, standard curves, differential features, enrichment, diversity, PCA, PK, ROC, agreement, qPCR, plate QC, power. Result tables become queryable as `results.<name>`. |
 | `bioharness-plot` MCP server | [30 figure templates](docs/reference.md#figures) from general (box, bar, line, scatter, heatmap) to domain figures (Kaplan-Meier, forest, Manhattan, oncoprint, UMAP, dose-response, plate heatmap...), or sandboxed custom code. Full styling: journal presets, colour-blind-safe palettes with an automatic check, sizes in mm, saved lab themes. See [plot styling](docs/plot-styling.md). |
-| `bioharness-provenance` MCP server | One folder per figure or analysis: SQL, data snapshot, script, package versions and hashes. List, export as a zip, re-verify, and detect when the underlying data has changed. |
+| `bioharness-provenance` MCP server | One folder per figure or analysis: SQL, data snapshot, script, package versions and hashes. List, export as a zip, re-verify, and detect when the underlying data has changed. Also searches, exports and verifies the [audit log](docs/audit.md). |
+| Audit log | Every operation on every server (queries, browsing, figures, analyses, exports, refused and failed attempts) with date, user, tables read, outcome and duration, in one append-only, hash-chained file. Ask *"what did we do with the samples table this week?"* or export it as a spreadsheet. |
 | 22 domain playbooks | Agent skills (clinical trials, GWAS, proteomics, microbiome, flow, qPCR, PK/PD ...) that tell the assistant which analysis fits which question and the pitfalls of each field. Served over MCP and installed into `.claude/skills`. |
 | `bio-analyst` opencode agent | A system prompt and permissions tuned for careful analysis: orient on the schema, ask when a request is ambiguous, prefer tested analyses and templates, check n and tests before answering. |
-| `bioharness` CLI | `demo`, `init`, `check`, `runs`, `rerun`, `mcp-config`. |
+| `bioharness` CLI | `demo`, `init`, `model`, `check`, `runs`, `rerun`, `audit`, `mcp-config`, `librechat-config`. |
 
 ## Quick start
 
@@ -48,6 +62,10 @@ cd bioharness-demo
 opencode auth login   # once: connect a model provider (Anthropic, OpenAI, a local model...)
 opencode
 ```
+
+Prefer Docker? `docker run --rm -it --init -p 127.0.0.1:4096:4096 -e ANTHROPIC_API_KEY -e BIOHARNESS_MODEL=anthropic/claude-sonnet-5-5 -e BIOHARNESS_DEMO=synthetic -v "$PWD":/workspace ghcr.io/joshrud/bio-harness`
+and open <http://localhost:4096> ([details](docs/docker.md)). A model on your own machine instead of a cloud key:
+`bioharness model qwen3:14b --url http://localhost:11434/v1` ([models](docs/models.md)).
 
 Then try:
 
@@ -99,7 +117,11 @@ Other clients: `bioharness init --client claude-code` writes `.mcp.json`;
 - **Benchling's hosted MCP server** (notebook entries, registry, inventory): `bioharness init --benchling-tenant <tenant>`.
 - **No Benchling account?** `bioharness demo` includes a mock warehouse with the same table layout.
 
-Details and the ELN roadmap: [docs/benchling.md](docs/benchling.md).
+- **Other notebooks**: eLabFTW, RSpace, SciNote, Labguru, Revvity Signals Notebook, CDD Vault, LabArchives and
+  openBIS, read-only over their APIs: `bioharness init --eln elabftw` (repeatable). Each has a built-in mock
+  (`mock: true`) so you can try it without an account.
+
+Details: [docs/benchling.md](docs/benchling.md) and [docs/eln.md](docs/eln.md).
 
 ## Safety and reproducibility
 
@@ -110,19 +132,27 @@ no network and resource limits. See [docs/security.md](docs/security.md) for wha
 Every figure folder reruns with `python script.py` and no bio-harness installed. `bioharness rerun <id>` checks
 that it still reproduces byte-for-byte, and `--requery` checks whether the source data has changed.
 
+Every operation, not only figures, is also written to an append-only, hash-chained [audit log](docs/audit.md)
+with its date, user, tables read and outcome. `bioharness audit` shows it, `--export log.csv` hands it over as a
+spreadsheet, and `--verify` checks that nothing was edited or removed.
+
 ## Docs
 
 - [Getting started](docs/getting-started.md)
 - [Tutorials: 33 guided walk-throughs on real public data, from single-cell QC to CRISPR screens](docs/tutorials/README.md)
+- [Choosing the model: cloud providers and self-hosted](docs/models.md)
+- [bio-harness in Docker (one scientist)](docs/docker.md)
+- [bio-harness-serve: shared server with sign-on (LibreChat)](docs/serve.md)
 - [Domains: questions, analyses, figures and formats by field](docs/domains.md)
 - [Reference: every analysis, figure and playbook](docs/reference.md)
 - [File formats](docs/formats.md)
 - [Real-data example and test report (pasilla RNA-seq)](docs/examples/pasilla.md)
 - [Multi-domain end-to-end test (showcase)](docs/examples/showcase.md)
 - [harness.yaml reference](docs/harness-yaml.md)
-- [Benchling and ELNs](docs/benchling.md)
+- [Benchling](docs/benchling.md) and [other ELNs/LIMS](docs/eln.md)
 - [Other MCP clients](docs/clients.md)
 - [Security model](docs/security.md)
+- [Audit log](docs/audit.md)
 - [Landscape review and design rationale](docs/landscape.md)
 
 ## Develop
