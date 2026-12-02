@@ -113,7 +113,7 @@ that it still reproduces byte-for-byte, and `--requery` checks whether the sourc
 ## Docs
 
 - [Getting started](docs/getting-started.md)
-- [Tutorials: 36 guided walk-throughs on real public data, from single-cell QC to CRISPR screens](docs/tutorials/README.md)
+- [Tutorials: 33 guided walk-throughs on real public data, from single-cell QC to CRISPR screens](docs/tutorials/README.md)
 - [Domains: questions, analyses, figures and formats by field](docs/domains.md)
 - [Reference: every analysis, figure and playbook](docs/reference.md)
 - [File formats](docs/formats.md)
