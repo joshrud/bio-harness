@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Eight more lab notebooks/LIMS as read-only sources** over their APIs: eLabFTW, RSpace, SciNote, Labguru,
+  Revvity Signals Notebook, CDD Vault, LabArchives and openBIS. Records are flattened into tables (custom
+  fields become columns), cached as Parquet and queried with SQL like any file. Each ships a mock server
+  (`options: {mock: true}`) so it can be tried and tested without an account. See [docs/eln.md](docs/eln.md).
+- `bioharness init --eln TYPE` adds a starter source with credentials read from environment variables.
+
 ## 0.2.0
 
 Opens bio-harness up from RNA-seq to every common bio-analysis domain.

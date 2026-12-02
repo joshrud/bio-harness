@@ -62,13 +62,6 @@ or the community [`benchling-mcp`](https://pypi.org/project/benchling-mcp/) serv
 
 ## Other ELNs and LIMS
 
-The data layer is pluggable. Each source type is a small `Connector` class in `src/bioharness/data/sources.py`
-that attaches read-only tables to DuckDB, so a new system needs no changes to the plot or provenance servers.
-
-| System | Route | Status |
-|---|---|---|
-| Benchling | Warehouse (SQL) + hosted MCP | **This release** |
-| Any ELN/LIMS with a SQL replica or export (Postgres/MySQL/SQLite/Parquet) | Existing `postgres`/`mysql`/`sqlite`/`dir` sources | Works today |
-| Revvity Signals Notebook | Hosted MCP connector | Next: add as an optional remote MCP entry |
-| LabArchives | Community MCP server (can write; run with uploads disabled) | Next: document read-only setup |
-| eLabFTW, SciNote, Labguru | REST APIs, no MCP server found | Later: REST connector that syncs to Parquet, then queried like files |
+eLabFTW, RSpace, SciNote, Labguru, Revvity Signals Notebook, CDD Vault, LabArchives and openBIS have
+built-in read-only connectors, each with a mock server for trying it without an account. Systems without
+public API docs (Dotmatics, IDBS, most LIMS) connect through a SQL replica or exports. See [eln.md](eln.md).
