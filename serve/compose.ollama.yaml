@@ -1,0 +1,45 @@
+# Shared self-hosted model with Ollama: docker compose -f compose.yaml -f compose.ollama.yaml up -d
+# List the Ollama model in BIOHARNESS_MODELS (bare name, e.g. qwen3:14b), alone or next to cloud models.
+# Uncomment the deploy block to use NVIDIA GPUs. Pulls OLLAMA_MODEL on first start.
+services:
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-latest}
+    environment:
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-32768}  # the default is too small for the tools
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-4}          # several people at once
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-1h}
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-pull:
+    image: ollama/ollama:${OLLAMA_VERSION:-latest}
+    depends_on: {ollama: {condition: service_healthy}}
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen3:14b}"]
+    restart: "no"
+
+  setup:
+    environment:
+      BIOHARNESS_MODELS: ${BIOHARNESS_MODELS:-${OLLAMA_MODEL:-qwen3:14b}}
+      BIOHARNESS_LLM_URL: http://ollama:11434/v1
+
+  librechat:
+    depends_on:
+      ollama-pull: {condition: service_completed_successfully}
+
+volumes:
+  ollama-models:

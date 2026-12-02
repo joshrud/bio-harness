@@ -1,0 +1,50 @@
+# Self-hosted model with Ollama. Works on CPU; uses an NVIDIA GPU if you uncomment the deploy block.
+#
+#   docker compose -f compose.yaml -f compose.ollama.yaml up -d
+#
+# The first start downloads the model (several GB). Choose it with OLLAMA_MODEL in .env; it must
+# support tool calling (qwen3, gpt-oss, llama3.1+, mistral-small...). See docs/docker.md.
+services:
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-latest}
+    environment:
+      # Ollama's default context is too small for the bio-harness tools and system prompt.
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-32768}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-pull:
+    image: ollama/ollama:${OLLAMA_VERSION:-latest}
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen3:8b}"]
+    restart: "no"
+
+  harness:
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    environment:
+      BIOHARNESS_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+      BIOHARNESS_LLM_URL: http://ollama:11434/v1
+      BIOHARNESS_LLM_CONTEXT: ${OLLAMA_CONTEXT_LENGTH:-32768}
+
+volumes:
+  ollama-models:

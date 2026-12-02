@@ -2,12 +2,26 @@
 
 ## Unreleased
 
+Two ways to ship bio-harness, sharing one core, and more lab notebooks.
+
 ### Added
 - **Eight more lab notebooks/LIMS as read-only sources** over their APIs: eLabFTW, RSpace, SciNote, Labguru,
   Revvity Signals Notebook, CDD Vault, LabArchives and openBIS. Records are flattened into tables (custom
   fields become columns), cached as Parquet and queried with SQL like any file. Each ships a mock server
   (`options: {mock: true}`) so it can be tried and tested without an account. See [docs/eln.md](docs/eln.md).
 - `bioharness init --eln TYPE` adds a starter source with credentials read from environment variables.
+- **Model choice**: `bioharness model` and `init --model` pick a cloud model (`provider/model`, any of the
+  ~300 providers in opencode's catalog, key from the environment) or a self-hosted OpenAI-compatible server
+  (`--url`: Ollama, vLLM, LM Studio, llama.cpp, LiteLLM). `bioharness model --list` shows the common providers.
+  See [docs/models.md](docs/models.md).
+- **`bio-harness` Docker image** (one scientist): opencode plus the MCP servers, browser UI on port 4096 or
+  the terminal UI, runs as the owner of the project folder, works offline. `compose.yaml` with
+  `compose.ollama.yaml` / `compose.vllm.yaml` for a local model. See [docs/docker.md](docs/docker.md).
+- **bio-harness-serve** (many users): `serve/compose.yaml` runs the MCP servers over HTTP behind LibreChat
+  with sign-on (email, OpenID Connect, SAML, LDAP) and one admin-managed list of models.
+  `bioharness librechat-config` writes its `librechat.yaml`. See [docs/serve.md](docs/serve.md).
+- CI builds both images, smoke-tests them offline (`tests/docker/smoke.sh`) and publishes
+  `ghcr.io/joshrud/bio-harness` and `ghcr.io/joshrud/bio-harness-serve` for amd64 and arm64.
 
 ## 0.2.0
 
