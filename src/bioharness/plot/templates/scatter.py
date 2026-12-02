@@ -4,7 +4,7 @@ DESCRIPTION = "Scatter plot of two numeric columns, optionally coloured by group
 PARAMS = {
     "x": "required: numeric column",
     "y": "required: numeric column",
-    "hue": "optional: column to colour points by",
+    "hue": "optional: column to colour points by (a numeric column with many values gets a colour scale)",
     "hue_order": "optional: list giving the order of hue groups",
     "fit": "draw a linear fit (default false)",
     "corr": "pearson | spearman | none (default spearman)",
@@ -23,7 +23,13 @@ def plot(df, p, palette):
     df = drop_na(df, [x, y], summary)
     fig, ax = plt.subplots(figsize=fig_size(5, 4.5))
     kw = dict(data=df, x=x, y=y, ax=ax, s=point_area(28), alpha=point_alpha(0.8), edgecolor="none")
-    if hue:
+    continuous = bool(hue) and pd.api.types.is_numeric_dtype(df[hue]) and df[hue].nunique() > 12
+    if continuous:
+        v = df[hue].astype(float)
+        kw.update(hue=hue, palette=cmap_for(False), hue_norm=(float(v.min()), float(v.quantile(0.99))), legend=False)
+        sm = plt.cm.ScalarMappable(cmap=cmap_for(False), norm=plt.Normalize(float(v.min()), float(v.quantile(0.99))))
+        fig.colorbar(sm, ax=ax, shrink=0.8, label=hue)
+    elif hue:
         df = df.assign(**{hue: df[hue].astype(str)})
         levels = ordered(df[hue], p.get("hue_order"))
         kw.update(data=df, hue=hue, hue_order=levels, palette=colors_for(levels))
@@ -48,7 +54,7 @@ def plot(df, p, palette):
         ax.set_xscale("log")
     if p.get("log_y"):
         ax.set_yscale("log")
-    if hue:
+    if hue and not continuous:
         place_legend(ax, title=hue)
     if p.get("label") and len(df) <= 30:
         label_points(ax, df[x], df[y], df[p["label"]])

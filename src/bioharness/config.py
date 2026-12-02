@@ -45,6 +45,7 @@ class Source:
 class Limits:
     max_rows_returned: int = 200  # rows the LLM sees per query
     max_rows_plot: int = 2_000_000  # rows a plot may load
+    max_rows_analysis: int = 20_000_000  # rows an analysis may load (single-cell count tables are long)
     query_timeout_s: float = 30.0
     plot_timeout_s: float = 120.0
     plot_memory_mb: int = 4096
