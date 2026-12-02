@@ -15,7 +15,7 @@ import yaml
 from . import __version__
 from .config import CONFIG_NAME, ConfigError, load_config
 
-SERVERS = ("data", "plot", "provenance")
+SERVERS = ("data", "plot", "stats", "provenance")
 DATA_SUFFIXES = {".csv", ".tsv", ".parquet", ".duckdb", ".ddb", ".sqlite", ".sqlite3", ".db"}
 
 
@@ -49,7 +49,11 @@ def _guess_sources(project: Path, data_args: list[str]) -> list[dict[str, Any]]:
         if (project / "data").is_dir():
             cands.append(project / "data")
         # top-level files too (JSON is left out: too many config files are JSON)
-        cands += sorted(p for p in project.iterdir() if p.is_file() and p.suffix.lower() in DATA_SUFFIXES)
+        from .data.readers import suffixes
+
+        known = DATA_SUFFIXES | set(suffixes())
+        cands += sorted(p for p in project.iterdir() if p.is_file() and (
+            p.suffix.lower() in known or any(p.name.lower().endswith(x) for x in known)))
     used = set()
     for c in cands:
         c = c if c.is_absolute() else (project / c)
@@ -72,6 +76,13 @@ def _guess_sources(project: Path, data_args: list[str]) -> list[dict[str, Any]]:
     return sources
 
 
+def _draft_col(c: dict[str, Any]) -> str:
+    ex = f"e.g. {', '.join(c['examples'])}" if c["examples"] else ""
+    if c.get("description"):  # a label that came with the file (SAS/SPSS label, FCS marker, VCF header)
+        return f"{c['description']} ({ex})" if ex else c["description"]
+    return ex
+
+
 def _draft_dictionary(cfg_path: Path) -> dict[str, Any]:
     """Introspect the connected tables and draft an (empty) data dictionary to fill in."""
     from .data.engine import DataEngine
@@ -86,9 +97,7 @@ def _draft_dictionary(cfg_path: Path) -> dict[str, Any]:
             continue
         tables[t["name"]] = {
             "description": "",
-            "columns": {
-                c["column"]: (f"e.g. {', '.join(c['examples'])}" if c["examples"] else "") for c in d["columns"]
-            },
+            "columns": {c["column"]: _draft_col(c) for c in d["columns"]},
         }
     for name, err in eng.errors.items():
         _say(f"  ! source '{name}' could not be opened: {err}")
@@ -129,11 +138,23 @@ def write_harness_yaml(project: Path, sources: list[dict[str, Any]], name: str |
 
 
 # --------------------------------------------------------------- client configs
-def opencode_config(cfg_path: Path, benchling_tenant: str | None = None) -> dict[str, Any]:
+# Public bio MCP servers that pair well with your own data (`init --add NAME`). They run with uvx, fetch
+# from public databases over the internet, and never see your files. Commands follow each project's README.
+EXTRA_SERVERS: dict[str, dict[str, Any]] = {
+    "gget": {"command": ["uvx", "gget-mcp", "stdio"],
+             "about": "gget: Ensembl, UniProt, BLAST, Enrichr, PDB, AlphaFold, COSMIC, ARCHS4 lookups"},
+    "biomcp": {"command": ["uvx", "--from", "biomcp-python==0.7.3", "biomcp", "run"],
+               "about": "BioMCP: ClinicalTrials.gov, PubMed/PubTator, variant annotation (MyVariant, cBioPortal)"},
+}
+
+
+def opencode_config(cfg_path: Path, benchling_tenant: str | None = None, add: list[str] | tuple = ()) -> dict[str, Any]:
     servers: dict[str, Any] = {
         f"bioharness-{s}": {"type": "local", "command": _server_cmd(s, cfg_path), "codemode": False}
         for s in SERVERS
     }
+    for name in add:
+        servers[name] = {"type": "local", "command": EXTRA_SERVERS[name]["command"]}
     if benchling_tenant:
         servers["benchling"] = {
             "type": "remote",
@@ -146,12 +167,15 @@ def opencode_config(cfg_path: Path, benchling_tenant: str | None = None) -> dict
     }
 
 
-def mcp_servers_json(cfg_path: Path) -> dict[str, Any]:
+def mcp_servers_json(cfg_path: Path, add: list[str] | tuple = ()) -> dict[str, Any]:
     """The ``mcpServers`` block used by Claude Desktop, Claude Code (.mcp.json), Cursor and others."""
     out = {}
     for s in SERVERS:
         cmd = _server_cmd(s, cfg_path)
         out[f"bioharness-{s}"] = {"command": cmd[0], "args": cmd[1:]}
+    for name in add:
+        cmd = EXTRA_SERVERS[name]["command"]
+        out[name] = {"command": cmd[0], "args": cmd[1:]}
     return {"mcpServers": out}
 
 
@@ -179,8 +203,9 @@ def _deep_merge(a: dict, b: dict) -> dict:
     return out
 
 
-def install_opencode(project: Path, cfg_path: Path, benchling_tenant: str | None, force: bool) -> None:
-    _merge_json(project / "opencode.json", opencode_config(cfg_path, benchling_tenant), force)
+def install_opencode(project: Path, cfg_path: Path, benchling_tenant: str | None, force: bool,
+                     add: list[str] | tuple = ()) -> None:
+    _merge_json(project / "opencode.json", opencode_config(cfg_path, benchling_tenant, add), force)
     agents = project / ".opencode" / "agents"
     agents.mkdir(parents=True, exist_ok=True)
     dest = agents / "bio-analyst.md"
@@ -192,8 +217,29 @@ def install_opencode(project: Path, cfg_path: Path, benchling_tenant: str | None
         _say(f"  + wrote {dest.relative_to(project)}")
 
 
-def install_claude_code(project: Path, cfg_path: Path, force: bool) -> None:
-    _merge_json(project / ".mcp.json", mcp_servers_json(cfg_path), force)
+def install_claude_code(project: Path, cfg_path: Path, force: bool, add: list[str] | tuple = ()) -> None:
+    _merge_json(project / ".mcp.json", mcp_servers_json(cfg_path, add), force)
+
+
+def install_skills(project: Path, force: bool) -> None:
+    """Copy the domain playbooks to ``.claude/skills/<name>/SKILL.md``.
+
+    Claude Code reads that folder, and opencode reads it too (its Claude-compatible skills path), so one
+    copy serves both clients. Existing skills are kept unless --force.
+    """
+    from bioharness.playbooks import skill_dirs
+
+    root = project / ".claude" / "skills"
+    wrote = kept = 0
+    for d in skill_dirs():
+        dest = root / d.name / "SKILL.md"
+        if dest.exists() and not force:
+            kept += 1
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text((d / "SKILL.md").read_text())
+        wrote += 1
+    _say(f"  + wrote {wrote} domain playbooks to .claude/skills" + (f" (kept {kept} existing)" if kept else ""))
 
 
 # --------------------------------------------------------------------- commands
@@ -214,10 +260,15 @@ def cmd_init(a: argparse.Namespace) -> int:
 
 def _install_clients(project: Path, cfg_path: Path, a: argparse.Namespace) -> None:
     clients = {"opencode", "claude-code"} if a.client == "all" else {a.client}
+    add = list(dict.fromkeys(getattr(a, "add", None) or []))
     if "opencode" in clients:
-        install_opencode(project, cfg_path, a.benchling_tenant, a.force)
+        install_opencode(project, cfg_path, a.benchling_tenant, a.force, add)
     if "claude-code" in clients:
-        install_claude_code(project, cfg_path, a.force)
+        install_claude_code(project, cfg_path, a.force, add)
+    for name in add:
+        _say(f"  + registered {EXTRA_SERVERS[name]['about']} (runs with uvx; needs internet)")
+    if clients & {"opencode", "claude-code"}:
+        install_skills(project, a.force)
 
 
 def _next_steps(project: Path, client: str) -> None:
@@ -315,9 +366,11 @@ DEMO_EXAMPLES = [
 
 def cmd_demo(a: argparse.Namespace) -> int:
     if a.dir is None:
-        a.dir = "pasilla-demo" if a.dataset == "pasilla" else "bioharness-demo"
+        a.dir = {"pasilla": "pasilla-demo", "showcase": "showcase-demo"}.get(a.dataset, "bioharness-demo")
     if a.dataset == "pasilla":
         return cmd_demo_pasilla(a)
+    if a.dataset == "showcase":
+        return cmd_demo_showcase(a)
     project = Path(a.dir).expanduser().resolve()
     data = project / "data"
     data.mkdir(parents=True, exist_ok=True)
@@ -365,6 +418,26 @@ def cmd_demo_pasilla(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo_showcase(a: argparse.Namespace) -> int:
+    from .showcase import SHOWCASE_DICTIONARY, SHOWCASE_EXAMPLES, SHOWCASE_QUESTIONS, write_showcase
+
+    project = Path(a.dir).expanduser().resolve()
+    _say(f"Creating the multi-domain showcase project in {project}")
+    write_showcase(project)
+    _say("  + synthetic clinical (SAS .xpt), GWAS, MAF, proteomics, single-cell (.h5ad), microbiome (MetaPhlAn),")
+    _say("    flow (.fcs), ELISA plate (.xlsx), dose-response, qPCR and PK data in data/")
+    sources = [{"name": "data", "path": "data", "options": {"prefix": False}}]
+    extra = {"dictionary": SHOWCASE_DICTIONARY, "examples": SHOWCASE_EXAMPLES}
+    cfg = write_harness_yaml(project, sources, "bioharness-showcase", True, extra)
+    _install_clients(project, cfg, a)
+    _say("")
+    _say("Try asking:")
+    for q in SHOWCASE_QUESTIONS:
+        _say(f'  "{q}"')
+    _next_steps(project, a.client)
+    return 0
+
+
 def cmd_serve(a: argparse.Namespace) -> int:
     from .servers.common import App
 
@@ -373,6 +446,8 @@ def cmd_serve(a: argparse.Namespace) -> int:
         from .servers.data_server import build
     elif a.server == "plot":
         from .servers.plot_server import build
+    elif a.server == "stats":
+        from .servers.stats_server import build
     else:
         from .servers.provenance_server import build
     server = build(app)
@@ -461,6 +536,9 @@ def main(argv: list[str] | None = None) -> int:
         sp.add_argument("--client", choices=["opencode", "claude-code", "all", "none"], default="opencode",
                         help="which MCP client config to write (default: opencode)")
         sp.add_argument("--benchling-tenant", help="also register Benchling's hosted MCP server for <tenant>.benchling.com")
+        sp.add_argument("--add", action="append", choices=sorted(EXTRA_SERVERS), metavar="SERVER",
+                        help="also register a public bio MCP server (repeatable): " + ", ".join(
+                            f"{k} ({v['about'].split(': ', 1)[1]})" for k, v in EXTRA_SERVERS.items()))
         sp.add_argument("--force", action="store_true", help="overwrite existing files")
 
     sp = sub.add_parser("init", help="set up bio-harness in a project folder")
@@ -474,9 +552,11 @@ def main(argv: list[str] | None = None) -> int:
 
     sp = sub.add_parser("demo", help="create a demo project with example data and a mock Benchling warehouse")
     sp.add_argument("dir", nargs="?", default=None)
-    sp.add_argument("--dataset", choices=["synthetic", "pasilla"], default="synthetic",
+    sp.add_argument("--dataset", choices=["synthetic", "pasilla", "showcase"], default="synthetic",
                     help="synthetic: simulated inflammation study + Benchling mock (default); "
-                         "pasilla: real fly RNA-seq knockdown (Brooks et al. 2011)")
+                         "pasilla: real fly RNA-seq knockdown (Brooks et al. 2011); "
+                         "showcase: one synthetic dataset per domain (clinical, GWAS, proteomics, single-cell, "
+                         "microbiome, flow, plate assays, PK) in native file formats")
     client_arg(sp)
     sp.set_defaults(func=cmd_demo)
 

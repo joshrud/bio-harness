@@ -10,7 +10,7 @@ subclass :class:`Connector`, implement :meth:`attach`, and register it with
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
@@ -55,12 +55,19 @@ class Attached:
     views: list[str]
     catalogs: list[str]
     note: str = ""
+    #: column descriptions from the files themselves (SAS labels, FCS markers, VCF INFO headers): view -> col -> text
+    labels: dict = field(default_factory=dict)
+    #: per-file notes from readers (caps, subsampling, counts) and files that couldn't be read
+    notes: list = field(default_factory=list)
 
 
 class Connector:
     type: str = ""
     #: True if attaching needs a DuckDB extension that may require a download
     needs_extension: str | None = None
+
+    #: where converted files (VCF, h5ad, FCS, Excel ...) are cached as Parquet; set by the engine
+    cache_dir: Path | None = None
 
     def __init__(self, source: "Source"):
         self.source = source
@@ -113,13 +120,30 @@ def connector_for(source: "Source") -> Connector:
         raise ValueError(f"Unknown source type '{source.type}'. Known: {sorted(REGISTRY)}") from None
 
 
-def _file_view(con, name: str, path: Path, options: dict) -> None:
-    suf = path.suffix.lower()
-    reader = FILE_READERS.get(suf)
+def _native_reader(path: Path) -> str | None:
+    name = path.name.lower()
+    if name.endswith((".csv.gz", ".tsv.gz", ".txt.gz")):
+        return "read_csv_auto"
+    if name.endswith(".gz"):
+        return None
+    return FILE_READERS.get(path.suffix.lower())
+
+
+def readable(path: Path, options: dict | None = None) -> bool:
+    from . import readers
+
+    try:
+        return readers.match(path, options) is not None or _native_reader(path) is not None
+    except ValueError:
+        return False
+
+
+def _csv_view(con, name: str, path: Path, options: dict) -> None:
+    reader = _native_reader(path)
     if reader is None:
         raise ValueError(f"Unsupported file type: {path}")
     extra = ""
-    if path.name.endswith((".tsv", ".tsv.gz")):
+    if path.name.lower().endswith((".tsv", ".tsv.gz")):
         extra = ", delim='\\t'"
     for k, v in (options or {}).items():
         if isinstance(v, bool):
@@ -131,35 +155,128 @@ def _file_view(con, name: str, path: Path, options: dict) -> None:
     con.execute(f"CREATE OR REPLACE VIEW {_ident(name)} AS SELECT * FROM {reader}({_q(str(path))}{extra})")
 
 
+READER_CACHE_VERSION = "1"
+
+
+def _convert(path: Path, options: dict, cache_dir: Path | None):
+    """Run a format reader once and cache its tables as Parquet; later loads read the cache."""
+    import hashlib
+    import json
+
+    from . import readers
+
+    fn = readers.match(path, options)
+    st = path.stat()
+    key = hashlib.sha256(json.dumps([str(path.resolve()), st.st_size, int(st.st_mtime), options,
+                                     READER_CACHE_VERSION, fn.__name__], sort_keys=True, default=str).encode()).hexdigest()[:24]
+    if cache_dir is None:
+        cache_dir = path.parent / ".bioharness" / "cache"
+    d = cache_dir / key
+    meta_f = d / "meta.json"
+    if meta_f.exists():
+        meta = json.loads(meta_f.read_text())
+    else:
+        conv = fn(path, dict(options))
+        d.mkdir(parents=True, exist_ok=True)
+        files = {}
+        for suffix, df in conv.tables.items():
+            fname = f"{suffix or 'main'}.parquet"
+            df = df.copy()
+            df.columns = [str(c) for c in df.columns]
+            for c in df.columns:  # mixed-type object columns don't survive Parquet
+                if df[c].dtype == object and df[c].map(type).nunique() > 1:
+                    df[c] = df[c].map(lambda v: None if v is None or (isinstance(v, float) and v != v) else str(v))
+            df.to_parquet(d / fname, index=False)
+            files[suffix] = fname
+        meta = {"reader": fn.__name__, "files": files, "labels": conv.labels, "notes": conv.notes}
+        meta_f.write_text(json.dumps(meta, default=str))
+    return d, meta
+
+
+def _file_view(con, name: str, path: Path, options: dict, cache_dir: Path | None = None) -> tuple[list[str], dict, list, str | None]:
+    """Expose one file as one or more views. Returns (views, labels, notes, reader name)."""
+    from . import readers
+
+    options = dict(options or {})
+    if readers.match(path, options) is None:
+        options.pop("format", None)
+        _csv_view(con, name, path, options)
+        return [name], {}, [], None
+    d, meta = _convert(path, options, cache_dir)
+    views, labels = [], {}
+    for suffix, fname in meta["files"].items():
+        v = name if not suffix else f"{name}_{suffix}"
+        con.execute(f"CREATE OR REPLACE VIEW {_ident(v)} AS SELECT * FROM read_parquet({_q(str(d / fname))})")
+        views.append(v)
+        if meta["labels"].get(suffix):
+            labels[v] = meta["labels"][suffix]
+    notes = [f"{path.name}: {n}" for n in meta.get("notes", [])]
+    return views, labels, notes, meta["reader"]
+
+
+#: per-sample files that are more useful stacked into one table with a `file` column
+COMBINE = {"read_fcs": "fcs_events", "read_kraken": "kraken_reports", "read_metaphlan": "metaphlan_profiles"}
+
+
 @register("file")
 class FileConnector(Connector):
-    """One CSV/TSV/Parquet/JSON file, exposed as a view named after the source."""
+    """One file, exposed as a view named after the source (plus extra views for multi-table formats)."""
 
     def attach(self, con):
-        _file_view(con, self.source.name, self.source.path, self.source.options)
-        return Attached(views=[self.source.name], catalogs=[])
+        views, labels, notes, _ = _file_view(con, self.source.name, self.source.path, self.source.options,
+                                             self.cache_dir)
+        return Attached(views=views, catalogs=[], labels=labels, notes=notes)
+
+
+SKIP_DIRS = {".bioharness", "bioharness_runs", ".git", "__pycache__", ".ipynb_checkpoints"}
 
 
 @register("dir")
 class DirConnector(Connector):
     """A folder of files; each file becomes a view ``<source>_<file stem>``.
 
-    With ``options: {prefix: false}`` the views are named by file stem only.
+    With ``options: {prefix: false}`` the views are named by file stem only. Files of the same
+    per-sample kind (FCS, Kraken2 or MetaPhlAn reports) are also stacked into one view with a
+    ``file`` column. A file that can't be read is reported and skipped.
     """
 
     def attach(self, con):
         opts = dict(self.source.options)
         prefix = opts.pop("prefix", True)
-        views = []
+        views, labels, notes = [], {}, []
+        stacks: dict[str, list[tuple[str, str]]] = {}
+        used: set[str] = set()
         for f in sorted(self.source.path.rglob("*")):
-            if not f.is_file() or f.suffix.lower() not in FILE_READERS:
+            rel = f.relative_to(self.source.path)
+            if not f.is_file() or any(part in SKIP_DIRS or part.startswith(".") for part in rel.parts):
+                continue
+            if not readable(f, opts):
                 continue
             name = view_name(f)
             if prefix:
                 name = f"{self.source.name}_{name}"
-            _file_view(con, name, f, opts)
-            views.append(name)
-        return Attached(views=views, catalogs=[])
+            while name in used:
+                name += "_2"
+            used.add(name)
+            try:
+                v, lab, nt, rdr = _file_view(con, name, f, opts, self.cache_dir)
+            except Exception as e:
+                notes.append(f"{rel}: could not be read ({type(e).__name__}: {str(e)[:200]})")
+                continue
+            views += v
+            labels.update(lab)
+            notes += nt
+            if rdr in COMBINE:
+                stacks.setdefault(rdr, []).append((name, f.name))
+        for rdr, members in stacks.items():
+            if len(members) < 2:
+                continue
+            vname = COMBINE[rdr] if not prefix else f"{self.source.name}_{COMBINE[rdr]}"
+            union = " UNION ALL BY NAME ".join(f"SELECT {_q(fname)} AS file, * FROM {_ident(v)}" for v, fname in members)
+            con.execute(f"CREATE OR REPLACE VIEW {_ident(vname)} AS {union}")
+            views.append(vname)
+            notes.append(f"{vname}: {len(members)} files stacked, with a `file` column")
+        return Attached(views=views, catalogs=[], labels=labels, notes=notes)
 
 
 @register("duckdb")

@@ -36,7 +36,7 @@ def test_init_on_user_folder(tmp_path):
     assert agent.startswith("---") and "mode: primary" in agent
 
     mcpjson = json.loads((tmp_path / ".mcp.json").read_text())
-    assert set(mcpjson["mcpServers"]) == {"bioharness-data", "bioharness-plot", "bioharness-provenance"}
+    assert set(mcpjson["mcpServers"]) == {"bioharness-data", "bioharness-plot", "bioharness-stats", "bioharness-provenance"}
 
     assert main(["check", "--config", str(tmp_path / "harness.yaml")]) == 0
 
@@ -45,3 +45,13 @@ def test_init_benchling_warehouse_source(tmp_path):
     assert main(["init", str(tmp_path), "--client", "none", "--benchling-dsn-env", "BENCHLING_WAREHOUSE_DSN"]) == 0
     cfg = yaml.safe_load((tmp_path / "harness.yaml").read_text())
     assert cfg["sources"] == [{"name": "benchling", "type": "benchling", "dsn": "env:BENCHLING_WAREHOUSE_DSN"}]
+
+
+def test_init_adds_public_servers(tmp_path):
+    import json
+
+    assert main(["init", str(tmp_path), "--client", "all", "--add", "gget", "--add", "biomcp"]) == 0
+    mcp = json.loads((tmp_path / ".mcp.json").read_text())["mcpServers"]
+    assert mcp["gget"] == {"command": "uvx", "args": ["gget-mcp", "stdio"]}
+    oc = json.loads((tmp_path / "opencode.json").read_text())["mcp"]["servers"]
+    assert oc["biomcp"]["command"][:2] == ["uvx", "--from"] and "bioharness-stats" in oc

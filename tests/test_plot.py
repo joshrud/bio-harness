@@ -28,7 +28,9 @@ CASES = {
 
 
 def test_every_template_has_a_case():
-    assert set(list_templates()) == set(CASES)
+    from .test_domain_templates import CASES as DOMAIN_CASES
+
+    assert set(list_templates()) == set(CASES) | {c[0] for c in DOMAIN_CASES}
 
 
 @pytest.mark.parametrize("template", sorted(CASES))

@@ -388,3 +388,4 @@ def emit_summary(summary):
         summary.setdefault("warnings", []).extend(STYLE_STATE["warnings"])
     print("BIOHARNESS_SUMMARY " + json.dumps(summary, default=str))
     sys.stdout.flush()
+

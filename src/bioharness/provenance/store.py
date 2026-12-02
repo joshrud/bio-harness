@@ -27,6 +27,7 @@ from typing import Any
 from .. import __version__
 
 PINNED = ["pandas", "pyarrow", "numpy", "scipy", "matplotlib", "seaborn"]
+OUTPUT_PATTERNS = ("figure.*", "result*.csv")
 RUN_ID_CHARS = set("0123456789abcdef-")
 
 
@@ -60,16 +61,18 @@ class ProvenanceStore:
         d.mkdir()
         return rid, d
 
-    def finalize(self, run_dir: Path, meta: dict[str, Any]) -> dict[str, Any]:
+    def finalize(self, run_dir: Path, meta: dict[str, Any], extra_packages: list[str] | None = None) -> dict[str, Any]:
         outputs = {}
-        for f in sorted(run_dir.glob("figure.*")):
-            outputs[f.name] = sha256_file(f)
+        for pat in OUTPUT_PATTERNS:
+            for f in sorted(run_dir.glob(pat)):
+                outputs[f.name] = sha256_file(f)
+        pkgs = PINNED + [p for p in (extra_packages or []) if p not in PINNED]
         meta = {
             **meta,
             "bioharness_version": __version__,
             "python": platform.python_version(),
             "platform": platform.platform(),
-            "packages": package_versions(),
+            "packages": package_versions(pkgs),
             "outputs": outputs,
             "script_sha256": sha256_file(run_dir / "script.py") if (run_dir / "script.py").exists() else None,
         }
@@ -107,6 +110,9 @@ class ProvenanceStore:
                     "status": meta.get("status"),
                     "request": meta.get("request"),
                     "template": meta.get("template"),
+                    "kind": meta.get("kind", "figure"),
+                    "method": meta.get("method"),
+                    "result_views": meta.get("result_views"),
                     "title": (meta.get("params") or {}).get("title"),
                     "figure": str(d / "figure.png") if (d / "figure.png").exists() else None,
                 }
@@ -146,8 +152,8 @@ class ProvenanceStore:
         if scratch.exists():
             shutil.rmtree(scratch)
         scratch.mkdir(parents=True)
-        for name in ("script.py", "data.parquet"):
-            shutil.copy2(d / name, scratch / name)
+        for f in [d / "script.py", *sorted(d.glob("data*.parquet"))]:
+            shutil.copy2(f, scratch / f.name)
         res = run_script(scratch, timeout_s=timeout_s, cache_dir=self.runs_dir / ".mplcache")
         data_ok = sha256_file(d / "data.parquet") == meta.get("data_file_sha256")
         compare = {}
@@ -171,19 +177,23 @@ class ProvenanceStore:
 def _readme(meta: dict[str, Any]) -> str:
     req = meta.get("request") or "(not recorded)"
     sql = meta.get("sql") or ""
-    return f"""# bio-harness figure run {meta.get('run_id')}
+    kind = "analysis" if meta.get("kind") == "analysis" else "figure"
+    what = (f"Analysis: {meta.get('method')} (results queryable as {', '.join(meta.get('result_views') or [])})"
+            if kind == "analysis" else f"Template: {meta.get('template') or 'custom code'}")
+    outputs = "result*.csv / result*.parquet" if kind == "analysis" else "figure.*"
+    return f"""# bio-harness {kind} run {meta.get('run_id')}
 
 Created: {meta.get('created')}
 Request: {req}
-Template: {meta.get('template') or 'custom code'}
-Rows plotted from: data.parquet ({meta.get('rows')} rows, sha256 {str(meta.get('data_sha256'))[:16]}...)
+{what}
+Rows used from: data.parquet ({meta.get('rows')} rows, sha256 {str(meta.get('data_sha256'))[:16]}...)
 
 ## Rerun without the LLM
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python script.py        # writes figure.* next to this file
+python script.py        # writes {outputs} next to this file
 ```
 
 ## Query that produced the data

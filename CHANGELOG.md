@@ -1,0 +1,40 @@
+# Changelog
+
+## 0.2.0
+
+Opens bio-harness up from RNA-seq to every common bio-analysis domain.
+
+### Added
+- **`bioharness-stats` MCP server** with 18 analyses wrapping established libraries: `compare_groups`,
+  `correlation`, `contingency`, `regression` (OLS, logistic, Poisson, negative binomial, mixed models),
+  `survival` (Kaplan-Meier, log-rank, Cox with proportional-hazards check), `dose_response` (4PL/3PL,
+  Michaelis-Menten, exponential growth, EC50 comparison), `standard_curve` (4PL/5PL/linear, back-calculation),
+  `plate_qc` (Z', percent of control, robust Z), `qpcr_ddct`, `roc`, `agreement` (Bland-Altman, Lin's CCC),
+  `differential_features` (DESeq2, limma-style moderated t, Welch, Wilcoxon), `enrichment` (over-representation
+  against GMT or your own gene sets), `diversity` (alpha, Bray-Curtis/Jaccard, PCoA, PERMANOVA), `pca`, `pk_nca`, `power` and
+  `adjust_pvalues`. Results are saved with full provenance and queryable as `results.<name>`.
+- **File formats**: Excel (including plate-layout grids), plate-reader CSVs, SAS/SPSS/Stata with labels,
+  R data, VCF, MAF, BED/narrowPeak/bedGraph, GTF/GFF, GMT, AnnData `.h5ad`, 10x `.h5`, Matrix Market,
+  FCS, BIOM, Kraken, MetaPhlAn, featureCounts, FASTA/FASTQ, Newick, PDB/mmCIF, SDF, Feather. Converted
+  once into a Parquet cache. Folders of FCS/Kraken/MetaPhlAn files are stacked into one table.
+- **23 domain figure templates**: Kaplan-Meier with risk table, forest, Manhattan, QQ, dose-response,
+  standard curve, ROC, Bland-Altman, waterfall, swimmer, PK profile, MA, embedding (UMAP/t-SNE/spatial),
+  marker dot plot, enrichment, rank, composition, ordination, oncoprint, plate heatmap, 2D density (flow),
+  histogram and tree.
+- **21 domain playbooks** as Agent Skills (clinical trials, biomarkers, GWAS, variants, bulk RNA-seq,
+  single-cell, epigenomics, proteomics, metabolomics, microbiome, flow cytometry, plate assays, qPCR,
+  pharmacology, PK/PD, imaging/HCS, CRISPR screens, sequencing QC, structural biology, cheminformatics,
+  general statistics). Served by `list_playbooks` / `get_playbook` and installed into `.claude/skills/`.
+- `bioharness demo --dataset showcase`: synthetic data for every domain in native formats, with known effects.
+- `bioharness init --add gget` / `--add biomcp` registers public bio lookup servers alongside your data.
+- Docs: [domains](docs/domains.md), [file formats](docs/formats.md), generated [reference](docs/reference.md).
+- Release workflow publishing to PyPI with trusted publishing; the installer now prefers the PyPI release.
+
+### Changed
+- The bio-analyst agent prompt covers the stats server, domain figures and playbooks.
+- Kaplan-Meier time axes use round steps (every 6 months, or 1/2/5/10 units).
+
+## 0.1.0
+
+First release: data, plot and provenance MCP servers, journal-ready plot styling, the bio-analyst
+opencode agent, Benchling warehouse support, and the synthetic and pasilla demos.

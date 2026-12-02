@@ -102,6 +102,10 @@ def _infer_type(path: Path) -> str:
         return "sqlite"
     if suf in FILE_TYPES or path.name.endswith((".csv.gz", ".tsv.gz")):
         return "file"
+    from .data.readers import match
+
+    if match(path) is not None:
+        return "file"
     raise ConfigError(f"Can't tell what kind of data source {path} is; set `type:` explicitly")
 
 
