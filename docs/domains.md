@@ -352,8 +352,8 @@ to instead of rebuilding. The last column of each section says what bio-harness 
   `cheminformatics` playbook. Structure drawing needs RDKit.
 
 ## 7. Cross-cutting: lab systems, metadata, public data
-- **ELN/LIMS**: Benchling warehouse (built in), Benchling hosted MCP, Revvity Signals, LabArchives,
-  eLabFTW, CDD Vault: see [benchling.md](benchling.md).
+- **ELN/LIMS**: Benchling (warehouse and hosted MCP), eLabFTW, RSpace, SciNote, Labguru, Revvity Signals
+  Notebook, CDD Vault, LabArchives and openBIS: see [benchling.md](benchling.md) and [eln.md](eln.md).
 - **Spreadsheets**: Excel is the lingua franca. Every sheet becomes a table; merged headers and
   plate grids are handled by reader options.
 - **Instrument data standards**: Allotrope Simple Model JSON (read as JSON).
