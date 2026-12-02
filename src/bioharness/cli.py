@@ -560,6 +560,13 @@ def main(argv: list[str] | None = None) -> int:
     client_arg(sp)
     sp.set_defaults(func=cmd_demo)
 
+    sp = sub.add_parser("tutorial", help="guided tutorials on real public data: list, set one up, or verify")
+    sp.add_argument("action", nargs="?", default="list", help="list [domain] | verify [ids...] | <tutorial id>")
+    sp.add_argument("ids", nargs="*", help=argparse.SUPPRESS)
+    sp.add_argument("--dir", help="project folder (default: tutorial-<dataset>)")
+    client_arg(sp)
+    sp.set_defaults(func=lambda a: __import__("bioharness.tutorials.cli", fromlist=["run"]).run(a))
+
     sp = sub.add_parser("serve", help="run one MCP server (used by MCP clients)")
     sp.add_argument("server", choices=SERVERS)
     sp.add_argument("--config", help=f"path to {CONFIG_NAME} (default: search upward from cwd)")

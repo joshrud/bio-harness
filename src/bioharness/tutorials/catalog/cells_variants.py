@@ -186,7 +186,7 @@ tutorial(Tutorial(
 
 tutorial(Tutorial(
     id="var-hotspots", domain="variants", dataset="metabric-mutations",
-    title="Hotspot mutations and allele fractions",
+    title="Hotspot mutations and mutational burden",
     summary="Which exact PIK3CA changes recur, and which subtypes carry the most mutations?",
     learn=["hotspots vs scattered loss-of-function", "tumour mutational burden"],
     steps=[
