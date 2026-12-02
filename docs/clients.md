@@ -34,6 +34,5 @@ Each server can also run over streamable HTTP:
 bioharness serve data --transport http --port 8765
 ```
 
-There's no authentication on this endpoint yet, so bind it to localhost or put it behind your lab's
-reverse proxy and SSO. A Docker Compose bundle with LibreChat/Open WebUI is on the roadmap
-([landscape.md](landscape.md), section 6).
+There's no authentication on this endpoint, so bind it to localhost or a private network.
+[bio-harness-serve](serve.md) packages exactly this behind LibreChat, with sign-on and shared models.

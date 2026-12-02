@@ -1,0 +1,104 @@
+# bio-harness-serve: one server for a lab or institution. People sign in to LibreChat in the browser,
+# pick from the models you (the admin) configure, and ask questions of the shared data.
+#
+#   cd serve
+#   cp .env.example .env      # model keys, BIOHARNESS_MODELS, sign-on settings
+#   docker compose up -d      # then open http://localhost:3080; the first account created is the admin
+#
+# Self-hosted models: add compose.ollama.yaml or compose.vllm.yaml (see docs/serve.md).
+name: bio-harness-serve
+
+x-bioharness: &bioharness
+  image: ghcr.io/joshrud/bio-harness-serve:${BIOHARNESS_VERSION:-latest}
+  build:
+    context: ..
+    target: serve
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    # The shared project: data/ (or databases named in harness.yaml) and bioharness_runs/ (every
+    # figure and analysis with its SQL, data snapshot and script).
+    - ${BIOHARNESS_PROJECT:-./project}:/workspace
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  init: true
+  restart: unless-stopped
+
+services:
+  # One-shot: prepares the project and writes LibreChat's config from BIOHARNESS_MODELS.
+  setup:
+    <<: *bioharness
+    command: ["setup"]
+    volumes:
+      - ${BIOHARNESS_PROJECT:-./project}:/workspace
+      - librechat-config:/config
+    restart: "no"
+
+  bioharness-data:
+    <<: *bioharness
+    command: ["mcp", "data"]
+    depends_on: {setup: {condition: service_completed_successfully}}
+  bioharness-plot:
+    <<: *bioharness
+    command: ["mcp", "plot"]
+    depends_on: {setup: {condition: service_completed_successfully}}
+  bioharness-stats:
+    <<: *bioharness
+    command: ["mcp", "stats"]
+    depends_on: {setup: {condition: service_completed_successfully}}
+  bioharness-provenance:
+    <<: *bioharness
+    command: ["mcp", "provenance"]
+    depends_on: {setup: {condition: service_completed_successfully}}
+
+  librechat:
+    image: librechat/librechat:${LIBRECHAT_VERSION:-v0.8.9}
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      mongodb: {condition: service_started}
+      bioharness-data: {condition: service_started}
+      bioharness-plot: {condition: service_started}
+      bioharness-stats: {condition: service_started}
+      bioharness-provenance: {condition: service_started}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3080
+      MONGO_URI: mongodb://mongodb:27017/LibreChat
+      CONFIG_PATH: /config/librechat.yaml
+      # Encryption and session secrets are generated on first start and kept in the librechat-data
+      # volume. To manage them yourself, set CREDS_KEY, CREDS_IV, JWT_SECRET and JWT_REFRESH_SECRET in .env.
+      LIBRECHAT_TEMP_CREDENTIALS_PATH: /app/data/.env.temp
+      SEARCH: "false"
+      NO_PROXY: localhost,127.0.0.1,mongodb,bioharness-data,bioharness-plot,bioharness-stats,bioharness-provenance,ollama,vllm
+      no_proxy: localhost,127.0.0.1,mongodb,bioharness-data,bioharness-plot,bioharness-stats,bioharness-provenance,ollama,vllm
+    ports:
+      # Put a TLS reverse proxy (Caddy, nginx, your load balancer) in front before opening this up.
+      - "${BIOHARNESS_BIND:-127.0.0.1}:${BIOHARNESS_PORT:-3080}:3080"
+    volumes:
+      - librechat-config:/config:ro
+      - librechat-data:/app/data
+      - librechat-images:/app/client/public/images
+      - librechat-uploads:/app/uploads
+      - librechat-logs:/app/logs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:${MONGO_VERSION:-8.0}
+    command: mongod --noauth --bind_ip_all
+    volumes:
+      - mongodb-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  librechat-config:
+  librechat-data:
+  librechat-images:
+  librechat-uploads:
+  librechat-logs:
+  mongodb-data:

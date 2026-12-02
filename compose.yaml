@@ -9,7 +9,9 @@
 services:
   harness:
     image: ghcr.io/joshrud/bio-harness:${BIOHARNESS_VERSION:-latest}
-    build: .
+    build:
+      context: .
+      target: bio-harness
     env_file:
       - path: .env
         required: false

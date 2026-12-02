@@ -564,6 +564,29 @@ def cmd_model(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_librechat_config(a: argparse.Namespace) -> int:
+    import os
+
+    from .integrations.librechat import MARKER, build, render
+
+    models = [m.strip() for m in (a.model or os.environ.get("BIOHARNESS_MODELS")
+                                  or os.environ.get("BIOHARNESS_MODEL") or "").split(",") if m.strip()]
+    url = a.llm_url or os.environ.get("BIOHARNESS_LLM_URL") or None
+    key_env = a.llm_key_env or os.environ.get("BIOHARNESS_LLM_KEY_ENV") or None
+    text = render(build(models, url, key_env, a.mcp_url))
+    if not a.out:
+        print(text, end="")
+        return 0
+    out = Path(a.out)
+    if out.exists() and not out.read_text().startswith(MARKER) and not a.force:
+        _say(f"  = keeping {out} (it was edited by hand; --force to regenerate)")
+        return 0
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text)
+    _say(f"  + wrote {out} ({len(models)} model(s))")
+    return 0
+
+
 def cmd_mcp_config(a: argparse.Namespace) -> int:
     cfg = load_config(a.config)
     if a.client == "opencode":
@@ -648,6 +671,17 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--requery", action="store_true", help="also re-run its SQL to detect data changes")
     sp.add_argument("--config")
     sp.set_defaults(func=cmd_rerun)
+
+    sp = sub.add_parser("librechat-config", help="write librechat.yaml for bio-harness-serve (multi-user LibreChat)")
+    sp.add_argument("--model", help="comma-separated models offered to everyone: provider/model for cloud, or names "
+                                    "served at --llm-url (default: $BIOHARNESS_MODELS, then $BIOHARNESS_MODEL)")
+    sp.add_argument("--llm-url", help="OpenAI-compatible URL of a self-hosted model server (default: $BIOHARNESS_LLM_URL)")
+    sp.add_argument("--llm-key-env", help="variable holding the self-hosted server's key (default: $BIOHARNESS_LLM_KEY_ENV)")
+    sp.add_argument("--mcp-url", default="http://bioharness-{name}:8000/mcp",
+                    help="URL pattern of the bio-harness MCP servers; {name} is data, plot, stats or provenance")
+    sp.add_argument("--out", help="file to write (default: print). A hand-edited file is kept unless --force")
+    sp.add_argument("--force", action="store_true")
+    sp.set_defaults(func=cmd_librechat_config)
 
     sp = sub.add_parser("mcp-config", help="print MCP server config for a client")
     sp.add_argument("client", choices=["opencode", "claude-desktop", "claude-code", "cursor"])

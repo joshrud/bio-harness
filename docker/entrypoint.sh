@@ -6,6 +6,9 @@
 #   serve           opencode's headless HTTP API on port 4096
 #   run "question"  answer one question non-interactively and exit
 #   bioharness ...  any bio-harness command (check, runs, rerun, model --list ...)
+# bio-harness-serve (multi-user, see serve/compose.yaml):
+#   setup           prepare /workspace and write LibreChat's config to /config/librechat.yaml
+#   mcp NAME        run one MCP server (data, plot, stats, provenance) over HTTP on port 8000
 #   anything else   run it as a command (e.g. bash)
 #
 # Environment (all optional):
@@ -32,7 +35,8 @@ if [ "$(id -u)" = 0 ] && [ -z "${BIOHARNESS_RUN_AS_ROOT:-}" ]; then
     chown 1000:1000 "$W"; uid=1000; gid=1000
   fi
   if [ "$uid" != 0 ]; then
-    for d in /home/bio /home/bio/.local/share/opencode /home/bio/.cache/opencode; do
+    for d in /home/bio /home/bio/.local/share/opencode /home/bio/.cache/opencode /config; do
+      [ -d "$d" ] || continue
       [ "$(stat -c %u "$d")" = "$uid" ] || chown -R "$uid:$gid" "$d"
     done
     exec setpriv --reuid="$uid" --regid="$gid" --clear-groups env HOME=/home/bio USER=bio "$0" "$@"
@@ -44,9 +48,15 @@ fi
 cmd="${1:-web}"
 [ $# -gt 0 ] && shift
 
-# Plain commands skip project setup.
+# Plain commands, and the serve containers' MCP servers (`setup` prepared the project), skip setup.
 case "$cmd" in
   bash|sh|opencode|python|python3|uv|uvx) exec "$cmd" "$@" ;;
+  mcp)
+    [ -f "$W/harness.yaml" ] || { say "no $W/harness.yaml yet: run the setup service first"; exit 1; }
+    cd "$W"
+    exec bioharness serve "${1:?usage: mcp data|plot|stats|provenance}" --transport http \
+      --host 0.0.0.0 --port "${BIOHARNESS_MCP_PORT:-8000}" --config "$W/harness.yaml"
+    ;;
 esac
 
 mkdir -p "$W"
@@ -55,7 +65,9 @@ cd "$W"
 # shellcheck disable=SC2206  # word-splitting of BIOHARNESS_INIT_ARGS is intended
 init_args=(${BIOHARNESS_INIT_ARGS:-})
 model_args=()
-if [ -n "${BIOHARNESS_MODEL:-}" ]; then
+if [ "$cmd" = setup ]; then
+  init_args+=(--client none)  # LibreChat is the client; its config is written below
+elif [ -n "${BIOHARNESS_MODEL:-}" ]; then
   model_args+=(--model "$BIOHARNESS_MODEL")
   [ -n "${BIOHARNESS_LLM_URL:-}" ] && model_args+=(--llm-url "$BIOHARNESS_LLM_URL")
   [ -n "${BIOHARNESS_LLM_KEY_ENV:-}" ] && model_args+=(--llm-key-env "$BIOHARNESS_LLM_KEY_ENV")
@@ -78,6 +90,11 @@ fi
 
 if [ "$cmd" = "bioharness" ]; then
   exec bioharness "$@"
+fi
+
+if [ "$cmd" = setup ]; then
+  bioharness check --config "$W/harness.yaml" >&2 || say "bioharness check reported a problem (see above)"
+  exec bioharness librechat-config --out "${BIOHARNESS_LIBRECHAT_CONFIG:-/config/librechat.yaml}" "$@"
 fi
 
 bioharness model --dir "$W" >&2 || true
