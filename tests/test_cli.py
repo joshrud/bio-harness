@@ -55,3 +55,40 @@ def test_init_adds_public_servers(tmp_path):
     assert mcp["gget"] == {"command": "uvx", "args": ["gget-mcp", "stdio"]}
     oc = json.loads((tmp_path / "opencode.json").read_text())["mcp"]["servers"]
     assert oc["biomcp"]["command"][:2] == ["uvx", "--from"] and "bioharness-stats" in oc
+
+
+def test_model_cloud_and_self_hosted(tmp_path, capsys):
+    import json
+
+    assert main(["init", str(tmp_path), "--client", "opencode", "--model", "qwen3:14b",
+                 "--llm-url", "http://ollama:11434/v1/", "--llm-context", "32768"]) == 0
+    oc = json.loads((tmp_path / "opencode.json").read_text())
+    assert oc["model"] == oc["small_model"] == "local/qwen3:14b"
+    local = oc["provider"]["local"]
+    assert local["npm"] == "@ai-sdk/openai-compatible"
+    assert local["options"]["baseURL"] == "http://ollama:11434/v1"
+    assert local["models"]["qwen3:14b"]["limit"]["context"] == 32768
+    assert "bioharness-data" in oc["mcp"]["servers"]  # the model flags don't disturb the servers
+
+    # switching to a cloud model drops the self-hosted small model and keeps everything else
+    assert main(["model", "--dir", str(tmp_path), "anthropic/claude-sonnet-5-5", "--key-env", "UNUSED"]) == 0
+    oc = json.loads((tmp_path / "opencode.json").read_text())
+    assert oc["model"] == "anthropic/claude-sonnet-5-5" and "small_model" not in oc
+    assert "bioharness-data" in oc["mcp"]["servers"]
+
+    assert main(["model", "--dir", str(tmp_path), "claude"]) == 2  # cloud models need provider/model
+    assert main(["model", "--dir", str(tmp_path), "qwen3:8b", "--url", "http://h:8000/v1", "--key-env", "VLLM_KEY"]) == 0
+    oc = json.loads((tmp_path / "opencode.json").read_text())
+    assert oc["provider"]["local"]["options"]["apiKey"] == "{env:VLLM_KEY}"
+    assert set(oc["provider"]["local"]["models"]) == {"qwen3:14b", "qwen3:8b"}
+
+    capsys.readouterr()
+    assert main(["model", "--list"]) == 0
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().out
+
+
+def test_model_status_reports_keys():
+    from bioharness.models import describe
+
+    assert "Anthropic" in describe("anthropic/x", {"ANTHROPIC_API_KEY": "k"})
+    assert "none" in describe(None, {})

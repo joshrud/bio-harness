@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+dist
+*.egg-info
+workspace
+bioharness_runs
+.bioharness
+.env
+docs
+tests
+scripts

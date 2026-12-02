@@ -22,6 +22,19 @@ therapeutic area, in industry or academia. Covered out of the box:
 
 See [domains](docs/domains.md) for the full map of questions, analyses, figures and file formats.
 
+## Two ways to run it
+
+| | **bio-harness** | **bio-harness-serve** |
+|---|---|---|
+| For | one scientist exploring their institution's data | a lab, core or institution sharing one server |
+| Interface | [opencode](https://opencode.ai) in the browser or terminal | [LibreChat](https://www.librechat.ai) in the browser |
+| Sign-in | none (your own machine) | email, OpenID Connect (Entra ID, Okta, Google...), SAML or LDAP |
+| Model | your own: a cloud key or a model on your machine | one list set by the admin; cloud keys or a shared Ollama/vLLM |
+| Install | the one-line installer below, or the `bio-harness` Docker image | `docker compose up` in [`serve/`](serve/) |
+| Docs | [getting started](docs/getting-started.md), [Docker](docs/docker.md) | [serve.md](docs/serve.md) |
+
+Both run the same MCP servers and analyses. Model choice for either: [docs/models.md](docs/models.md).
+
 bio-harness is an **add-on pack, not a new chat app**. It runs inside
 [opencode](https://opencode.ai) (an open-source terminal AI assistant) and works
 with any other MCP client too (Claude Code, Claude Desktop, Cursor, LibreChat...).
@@ -36,7 +49,7 @@ It ships:
 | Audit log | Every operation on every server (queries, browsing, figures, analyses, exports, refused and failed attempts) with date, user, tables read, outcome and duration, in one append-only, hash-chained file. Ask *"what did we do with the samples table this week?"* or export it as a spreadsheet. |
 | 21 domain playbooks | Agent skills (clinical trials, GWAS, proteomics, microbiome, flow, qPCR, PK/PD ...) that tell the assistant which analysis fits which question and the pitfalls of each field. Served over MCP and installed into `.claude/skills`. |
 | `bio-analyst` opencode agent | A system prompt and permissions tuned for careful analysis: orient on the schema, ask when a request is ambiguous, prefer tested analyses and templates, check n and tests before answering. |
-| `bioharness` CLI | `demo`, `init`, `check`, `runs`, `rerun`, `audit`, `mcp-config`. |
+| `bioharness` CLI | `demo`, `init`, `model`, `check`, `runs`, `rerun`, `audit`, `mcp-config`, `librechat-config`. |
 
 ## Quick start
 
@@ -49,6 +62,10 @@ cd bioharness-demo
 opencode auth login   # once: connect a model provider (Anthropic, OpenAI, a local model...)
 opencode
 ```
+
+Prefer Docker? `docker run --rm -it --init -p 127.0.0.1:4096:4096 -e ANTHROPIC_API_KEY -e BIOHARNESS_MODEL=anthropic/claude-sonnet-5-5 -e BIOHARNESS_DEMO=synthetic -v "$PWD":/workspace ghcr.io/joshrud/bio-harness`
+and open <http://localhost:4096> ([details](docs/docker.md)). A model on your own machine instead of a cloud key:
+`bioharness model qwen3:14b --url http://localhost:11434/v1` ([models](docs/models.md)).
 
 Then try:
 
@@ -122,6 +139,9 @@ spreadsheet, and `--verify` checks that nothing was edited or removed.
 ## Docs
 
 - [Getting started](docs/getting-started.md)
+- [Choosing the model: cloud providers and self-hosted](docs/models.md)
+- [bio-harness in Docker (one scientist)](docs/docker.md)
+- [bio-harness-serve: shared server with sign-on (LibreChat)](docs/serve.md)
 - [Domains: questions, analyses, figures and formats by field](docs/domains.md)
 - [Reference: every analysis, figure and playbook](docs/reference.md)
 - [File formats](docs/formats.md)

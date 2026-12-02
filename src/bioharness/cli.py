@@ -1,4 +1,4 @@
-"""Command line: ``bioharness init | demo | serve | check | runs | rerun | audit | mcp-config``."""
+"""Command line: ``bioharness init | demo | model | serve | check | runs | rerun | audit | mcp-config``."""
 
 from __future__ import annotations
 
@@ -276,6 +276,8 @@ def _install_clients(project: Path, cfg_path: Path, a: argparse.Namespace) -> No
     add = list(dict.fromkeys(getattr(a, "add", None) or []))
     if "opencode" in clients:
         install_opencode(project, cfg_path, a.benchling_tenant, a.force, add)
+        if getattr(a, "model", None):
+            set_model(project, a.model, a.llm_url, a.llm_key_env, a.llm_context)
     if "claude-code" in clients:
         install_claude_code(project, cfg_path, a.force, add)
     for name in add:
@@ -604,6 +606,73 @@ def cmd_audit(a: argparse.Namespace) -> int:
     return 0
 
 
+def set_model(project: Path, model: str, url: str | None = None, key_env: str | None = None,
+              context: int | None = None) -> None:
+    """Point the project's opencode.json at a cloud model or a self-hosted OpenAI-compatible server."""
+    from .models import opencode_model_config
+
+    from .models import LOCAL_PROVIDER
+
+    new = opencode_model_config(model, url, key_env, context)
+    path = project / "opencode.json"
+    try:
+        old = json.loads(path.read_text()) if path.exists() else {}
+    except json.JSONDecodeError:
+        _merge_json(path, new, force=False)  # prints the block to add by hand
+        return
+    if "small_model" not in new and str(old.get("small_model", "")).startswith(LOCAL_PROVIDER + "/"):
+        old.pop("small_model")  # switching from a self-hosted model back to the cloud
+    path.write_text(json.dumps(_deep_merge(old, new), indent=2) + "\n")
+    _say(f"  + model: {model}" + (f" served at {url}" if url else ""))
+
+
+def cmd_model(a: argparse.Namespace) -> int:
+    from .models import describe, provider_table
+
+    project = Path(a.dir).expanduser().resolve()
+    if a.list:
+        print(provider_table())
+        return 0
+    if a.model:
+        try:
+            set_model(project, a.model, a.llm_url, a.llm_key_env, a.llm_context)
+        except ValueError as e:
+            _say(f"bioharness: {e}")
+            return 2
+    oc = project / "opencode.json"
+    current = None
+    if oc.exists():
+        try:
+            current = json.loads(oc.read_text()).get("model")
+        except json.JSONDecodeError:
+            pass
+    print(describe(current))
+    return 0
+
+
+def cmd_librechat_config(a: argparse.Namespace) -> int:
+    import os
+
+    from .integrations.librechat import MARKER, build, render
+
+    models = [m.strip() for m in (a.model or os.environ.get("BIOHARNESS_MODELS")
+                                  or os.environ.get("BIOHARNESS_MODEL") or "").split(",") if m.strip()]
+    url = a.llm_url or os.environ.get("BIOHARNESS_LLM_URL") or None
+    key_env = a.llm_key_env or os.environ.get("BIOHARNESS_LLM_KEY_ENV") or None
+    text = render(build(models, url, key_env, a.mcp_url))
+    if not a.out:
+        print(text, end="")
+        return 0
+    out = Path(a.out)
+    if out.exists() and not out.read_text().startswith(MARKER) and not a.force:
+        _say(f"  = keeping {out} (it was edited by hand; --force to regenerate)")
+        return 0
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text)
+    _say(f"  + wrote {out} ({len(models)} model(s))")
+    return 0
+
+
 def cmd_mcp_config(a: argparse.Namespace) -> int:
     cfg = load_config(a.config)
     if a.client == "opencode":
@@ -626,6 +695,21 @@ def main(argv: list[str] | None = None) -> int:
                         help="also register a public bio MCP server (repeatable): " + ", ".join(
                             f"{k} ({v['about'].split(': ', 1)[1]})" for k, v in EXTRA_SERVERS.items()))
         sp.add_argument("--force", action="store_true", help="overwrite existing files")
+        model_args(sp, positional=False)
+
+    def model_args(sp, positional: bool):
+        if positional:
+            sp.add_argument("model", nargs="?", help="provider/model for a cloud model (e.g. anthropic/claude-sonnet-5-5), "
+                                                      "or the model name on your own server with --url (e.g. qwen3:14b)")
+        else:
+            sp.add_argument("--model", help="opencode model: provider/model, or a self-hosted model name with --llm-url")
+        sp.add_argument("--url" if positional else "--llm-url", dest="llm_url", metavar="URL",
+                        help="OpenAI-compatible base URL of a self-hosted model, e.g. http://localhost:11434/v1 (Ollama), "
+                             "http://localhost:8000/v1 (vLLM)")
+        sp.add_argument("--key-env" if positional else "--llm-key-env", dest="llm_key_env", metavar="VAR",
+                        help="environment variable holding the self-hosted server's API key, if it needs one")
+        sp.add_argument("--context" if positional else "--llm-context", dest="llm_context", type=int, metavar="TOKENS",
+                        help="context window of the self-hosted model, so opencode compacts long chats in time")
 
     sp = sub.add_parser("init", help="set up bio-harness in a project folder")
     sp.add_argument("dir", nargs="?", default=".")
@@ -650,6 +734,12 @@ def main(argv: list[str] | None = None) -> int:
                          "microbiome, flow, plate assays, PK) in native file formats")
     client_arg(sp)
     sp.set_defaults(func=cmd_demo)
+
+    sp = sub.add_parser("model", help="choose the language model: a cloud provider or a self-hosted server")
+    sp.add_argument("--dir", default=".", help="project folder (default: current)")
+    sp.add_argument("--list", action="store_true", help="list common cloud providers and the key each needs")
+    model_args(sp, positional=True)
+    sp.set_defaults(func=cmd_model)
 
     sp = sub.add_parser("serve", help="run one MCP server (used by MCP clients)")
     sp.add_argument("server", choices=SERVERS)
@@ -688,6 +778,17 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--config")
     sp.set_defaults(func=cmd_audit)
 
+    sp = sub.add_parser("librechat-config", help="write librechat.yaml for bio-harness-serve (multi-user LibreChat)")
+    sp.add_argument("--model", help="comma-separated models offered to everyone: provider/model for cloud, or names "
+                                    "served at --llm-url (default: $BIOHARNESS_MODELS, then $BIOHARNESS_MODEL)")
+    sp.add_argument("--llm-url", help="OpenAI-compatible URL of a self-hosted model server (default: $BIOHARNESS_LLM_URL)")
+    sp.add_argument("--llm-key-env", help="variable holding the self-hosted server's key (default: $BIOHARNESS_LLM_KEY_ENV)")
+    sp.add_argument("--mcp-url", default="http://bioharness-{name}:8000/mcp",
+                    help="URL pattern of the bio-harness MCP servers; {name} is data, plot, stats or provenance")
+    sp.add_argument("--out", help="file to write (default: print). A hand-edited file is kept unless --force")
+    sp.add_argument("--force", action="store_true")
+    sp.set_defaults(func=cmd_librechat_config)
+
     sp = sub.add_parser("mcp-config", help="print MCP server config for a client")
     sp.add_argument("client", choices=["opencode", "claude-desktop", "claude-code", "cursor"])
     sp.add_argument("--config")
@@ -696,7 +797,7 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     try:
         return a.func(a) or 0
-    except ConfigError as e:
+    except (ConfigError, ValueError) as e:
         _say(f"bioharness: {e}")
         return 2
 
