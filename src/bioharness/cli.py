@@ -347,9 +347,11 @@ DEMO_EXAMPLES = [
 
 def cmd_demo(a: argparse.Namespace) -> int:
     if a.dir is None:
-        a.dir = "pasilla-demo" if a.dataset == "pasilla" else "bioharness-demo"
+        a.dir = {"pasilla": "pasilla-demo", "showcase": "showcase-demo"}.get(a.dataset, "bioharness-demo")
     if a.dataset == "pasilla":
         return cmd_demo_pasilla(a)
+    if a.dataset == "showcase":
+        return cmd_demo_showcase(a)
     project = Path(a.dir).expanduser().resolve()
     data = project / "data"
     data.mkdir(parents=True, exist_ok=True)
@@ -393,6 +395,26 @@ def cmd_demo_pasilla(a: argparse.Namespace) -> int:
     _say('  "Volcano plot of treated vs untreated, label the top 10 genes"')
     _say('  "PCA of all samples coloured by condition, shaped by library type"')
     _say('  "Heatmap of the 40 most variable genes with a bar for condition"')
+    _next_steps(project, a.client)
+    return 0
+
+
+def cmd_demo_showcase(a: argparse.Namespace) -> int:
+    from .showcase import SHOWCASE_DICTIONARY, SHOWCASE_EXAMPLES, SHOWCASE_QUESTIONS, write_showcase
+
+    project = Path(a.dir).expanduser().resolve()
+    _say(f"Creating the multi-domain showcase project in {project}")
+    write_showcase(project)
+    _say("  + synthetic clinical (SAS .xpt), GWAS, MAF, proteomics, single-cell (.h5ad), microbiome (MetaPhlAn),")
+    _say("    flow (.fcs), ELISA plate (.xlsx), dose-response, qPCR and PK data in data/")
+    sources = [{"name": "data", "path": "data", "options": {"prefix": False}}]
+    extra = {"dictionary": SHOWCASE_DICTIONARY, "examples": SHOWCASE_EXAMPLES}
+    cfg = write_harness_yaml(project, sources, "bioharness-showcase", True, extra)
+    _install_clients(project, cfg, a)
+    _say("")
+    _say("Try asking:")
+    for q in SHOWCASE_QUESTIONS:
+        _say(f'  "{q}"')
     _next_steps(project, a.client)
     return 0
 
@@ -508,7 +530,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sp = sub.add_parser("demo", help="create a demo project with example data and a mock Benchling warehouse")
     sp.add_argument("dir", nargs="?", default=None)
-    sp.add_argument("--dataset", choices=["synthetic", "pasilla"], default="synthetic",
+    sp.add_argument("--dataset", choices=["synthetic", "pasilla", "showcase"], default="synthetic",
                     help="synthetic: simulated inflammation study + Benchling mock (default); "
                          "pasilla: real fly RNA-seq knockdown (Brooks et al. 2011)")
     client_arg(sp)

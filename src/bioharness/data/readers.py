@@ -477,7 +477,7 @@ def read_h5ad(path: Path, opts: dict) -> Converted:
     notes = [f"{a.n_obs:,} cells x {a.n_vars:,} genes"]
     obs = a.obs.copy()
     obs.insert(0, "cell", obs.index.astype(str))
-    for key in a.obsm_keys():
+    for key in list(a.obsm.keys()):
         m = np.asarray(a.obsm[key])
         if m.ndim != 2:
             continue

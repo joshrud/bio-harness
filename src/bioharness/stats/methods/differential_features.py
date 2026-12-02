@@ -154,7 +154,14 @@ def run(df, p, tables=None):
     meta = meta.loc[mat.columns]
     vals = mat.to_numpy(float)
     finite = vals[np.isfinite(vals)]
-    is_counts = len(finite) > 0 and (finite >= 0).all() and bool(np.all(finite == np.round(finite))) and finite.max() > 50
+    is_int = len(finite) > 0 and (finite >= 0).all() and bool(np.all(finite == np.round(finite))) and finite.max() > 50
+    # MS intensities (MaxQuant LFQ, Spectronaut) are often whole numbers too, but sit around 1e5-1e10 with no
+    # zeros (undetected = missing), whereas sequencing counts have many small values and zeros.
+    intensity_like = is_int and float(np.median(finite)) > 1e4 and float((finite == 0).mean()) < 0.01
+    is_counts = is_int and not intensity_like
+    if intensity_like:
+        summary.setdefault("choices", []).append(
+            "whole-number values, but on an intensity scale (median > 10,000, no zeros): treated as intensities, not counts")
     method = p.get("method", "auto")
     if method == "auto":
         method = "deseq2" if is_counts else "moderated_t"

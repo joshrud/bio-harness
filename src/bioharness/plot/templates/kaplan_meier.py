@@ -94,7 +94,14 @@ def plot(df, p, palette):
     else:
         ax, axr = fig.add_subplot(111), None
     tmax = df["_T"].max()
-    breaks = p.get("breaks") or list(np.linspace(0, tmax, 6).round(1 if tmax < 20 else 0))
+    if p.get("breaks"):
+        breaks = list(p["breaks"])
+    else:  # round steps (6, 12, 24 for months; 1, 2, 5, 10 otherwise) so the risk table reads naturally
+        steps = [6, 12, 24, 48, 96] if (p.get("time_unit") or "").lower().startswith("month") else [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
+        step = next((s for s in steps if tmax / s <= 7), steps[-1])
+        if tmax / step < 3 and step == steps[0]:
+            step = tmax / 5
+        breaks = [round(b, 2) for b in np.arange(0, tmax + 1e-9, step)]
     meds = {}
     for lv, c in zip(levels, cols):
         sub = df if not grp else df[df[grp] == lv]
