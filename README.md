@@ -47,7 +47,7 @@ It ships:
 | `bioharness-plot` MCP server | [30 figure templates](docs/reference.md#figures) from general (box, bar, line, scatter, heatmap) to domain figures (Kaplan-Meier, forest, Manhattan, oncoprint, UMAP, dose-response, plate heatmap...), or sandboxed custom code. Full styling: journal presets, colour-blind-safe palettes with an automatic check, sizes in mm, saved lab themes. See [plot styling](docs/plot-styling.md). |
 | `bioharness-provenance` MCP server | One folder per figure or analysis: SQL, data snapshot, script, package versions and hashes. List, export as a zip, re-verify, and detect when the underlying data has changed. Also searches, exports and verifies the [audit log](docs/audit.md). |
 | Audit log | Every operation on every server (queries, browsing, figures, analyses, exports, refused and failed attempts) with date, user, tables read, outcome and duration, in one append-only, hash-chained file. Ask *"what did we do with the samples table this week?"* or export it as a spreadsheet. |
-| 21 domain playbooks | Agent skills (clinical trials, GWAS, proteomics, microbiome, flow, qPCR, PK/PD ...) that tell the assistant which analysis fits which question and the pitfalls of each field. Served over MCP and installed into `.claude/skills`. |
+| 22 domain playbooks | Agent skills (clinical trials, GWAS, proteomics, microbiome, flow, qPCR, PK/PD ...) that tell the assistant which analysis fits which question and the pitfalls of each field. Served over MCP and installed into `.claude/skills`. |
 | `bio-analyst` opencode agent | A system prompt and permissions tuned for careful analysis: orient on the schema, ask when a request is ambiguous, prefer tested analyses and templates, check n and tests before answering. |
 | `bioharness` CLI | `demo`, `init`, `model`, `check`, `runs`, `rerun`, `audit`, `mcp-config`, `librechat-config`. |
 
@@ -139,6 +139,7 @@ spreadsheet, and `--verify` checks that nothing was edited or removed.
 ## Docs
 
 - [Getting started](docs/getting-started.md)
+- [Tutorials: 33 guided walk-throughs on real public data, from single-cell QC to CRISPR screens](docs/tutorials/README.md)
 - [Choosing the model: cloud providers and self-hosted](docs/models.md)
 - [bio-harness in Docker (one scientist)](docs/docker.md)
 - [bio-harness-serve: shared server with sign-on (LibreChat)](docs/serve.md)

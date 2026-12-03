@@ -7,6 +7,7 @@ PARAMS = {
     "hue": "optional: second grouping column",
     "error": "sd | sem | ci95 (default sem)",
     "order": "optional: list giving the order of x groups",
+    "sort": "optional: desc | asc to order the bars by their mean (ignored when order is given)",
     "hue_order": "optional: list giving the order of hue groups",
     "points": "overlay individual points (default true)",
     "show_n": "add (n=...) to the group labels (default true)",
@@ -20,6 +21,9 @@ def plot(df, p, palette):
     summary = {"template": "bar"}
     df = drop_na(df, [x, y, hue], summary)
     order = ordered(df[x], p.get("order"))
+    if p.get("sort") in ("asc", "desc") and not p.get("order"):
+        means = df.groupby(x, observed=True)[y].mean().sort_values(ascending=p["sort"] == "asc")
+        order = list(means.index)
     hue_order = ordered(df[hue], p.get("hue_order")) if hue else None
     err = p.get("error", "sem")
     errorbar = {"sd": "sd", "sem": "se", "ci95": ("ci", 95)}[err]

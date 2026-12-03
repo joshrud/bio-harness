@@ -150,7 +150,7 @@ def run_analysis(
         if not re.match(r"^[a-z][a-z0-9_]{0,30}$", k):
             raise CodeRejected(f"bad extra table name {k!r}")
 
-    df = engine.fetch_df(sql)
+    df = engine.fetch_df(sql, max_rows=config.limits.max_rows_analysis)
     if df.empty and method != "power":
         raise QueryRejected("The query returned no rows, so there is nothing to analyse. Check filters and values.")
     extras = {k: engine.fetch_df(q) for k, q in extra_sql.items()}

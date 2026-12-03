@@ -81,6 +81,8 @@ def env(tmp_path_factory):
 
 
 CASES = [
+    ("pie", "SELECT * FROM mic", {"category": "taxon", "value": "count", "facet": "grp", "top_n": 5}),
+    ("genome_track", "SELECT * FROM gwas", {"chrom": "chr", "start": "bp", "y": "p", "kind": "points"}),
     ("kaplan_meier", "SELECT * FROM trial", {"time": "aval", "censor": "cnsr", "group": "arm", "time_unit": "months"}),
     ("forest", "SELECT * FROM cox", {"label": "term", "estimate": "hazard_ratio", "ci_low": "hr_ci_low",
                                      "ci_high": "hr_ci_high", "p": "p", "group": "section", "favours": ["drug", "placebo"]}),

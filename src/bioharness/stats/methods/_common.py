@@ -146,3 +146,33 @@ def save_results(results):
 def emit_summary(summary):
     print("BIOHARNESS_SUMMARY " + json.dumps(summary, default=str))
     sys.stdout.flush()
+
+
+def sparse_from_long(df, row, col, val):
+    """Long (row, col, value) table -> (scipy CSR matrix, row labels, col labels). Duplicates are summed."""
+    import scipy.sparse as sp
+
+    r = pd.Categorical(df[row].astype(str))
+    c = pd.Categorical(df[col].astype(str))
+    X = sp.coo_matrix((pd.to_numeric(df[val], errors="coerce").fillna(0).to_numpy(float), (r.codes, c.codes)),
+                      shape=(len(r.categories), len(c.categories))).tocsr()
+    X.sum_duplicates()
+    return X, np.asarray(r.categories), np.asarray(c.categories)
+
+
+def anndata_from_long(df, cell, gene, count, summary=None):
+    """Raw counts in long format -> AnnData (cells x genes) with per-cell metadata columns carried along."""
+    import anndata as ad
+
+    X, cells, genes = sparse_from_long(df, cell, gene, count)
+    obs = pd.DataFrame(index=pd.Index(cells, name=cell))
+    other = [k for k in df.columns if k not in (gene, count, cell)]
+    if other:
+        per = df.drop_duplicates(cell).set_index(df.drop_duplicates(cell)[cell].astype(str))
+        for k in other:
+            if df.groupby(cell)[k].nunique(dropna=False).max() <= 1:
+                obs[k] = per[k].reindex(cells).to_numpy()
+    a = ad.AnnData(X=X.astype(np.float32), obs=obs, var=pd.DataFrame(index=pd.Index(genes, name=gene)))
+    a.obs_names = a.obs_names.astype(str)
+    a.var_names = a.var_names.astype(str)
+    return a

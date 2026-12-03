@@ -19,6 +19,8 @@ dependencies = [
     # domain analyses (bioharness-stats)
     "lifelines>=0.29",       # survival: Kaplan-Meier, log-rank, Cox
     "pydeseq2>=0.5",         # RNA-seq differential expression on raw counts
+    "scanpy>=1.10",          # single-cell QC, scrublet doublets, clustering, UMAP
+    "igraph>=0.11",          # Leiden clustering (scanpy flavor="igraph")
     # file formats (data/readers.py)
     "openpyxl>=3.1",         # Excel
     "pyreadstat>=1.2",       # SAS .xpt/.sas7bdat, SPSS, Stata (keeps variable labels)

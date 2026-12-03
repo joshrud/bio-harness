@@ -227,6 +227,8 @@ def run_script(run_dir: Path, timeout_s: float = 120, memory_mb: int = 4096, cac
         "HOME": str(run_dir),
         "MPLBACKEND": "Agg",
         "MPLCONFIGDIR": str(cache_dir or run_dir / ".mplconfig"),
+        # numba (scanpy/UMAP) compiles on first use; keep its cache out of site-packages and the run folder
+        "NUMBA_CACHE_DIR": str((cache_dir or run_dir / ".mplconfig") / "numba"),
         "OPENBLAS_NUM_THREADS": "1",
         "OMP_NUM_THREADS": "1",
         "MKL_NUM_THREADS": "1",

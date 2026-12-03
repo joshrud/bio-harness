@@ -61,6 +61,26 @@ Association between two categorical columns (e.g. response by arm, mutation A vs
 | `by` | optional: run separately within each level (e.g. per adverse-event term), BH-adjusted |
 | `row_order / col_order` | optional lists; for 2x2 the first row/col are 'exposed'/'event' |
 
+### `copy_number`
+
+Copy-number calling for tumour DNA (WGS/WES/panel/arrays). Input is log2 copy ratios, either SEGMENTS (sample, chrom, start, end, log2 / seg.mean, as in .seg or CNVkit .cns files) or BINS (one row per target or window, as in CNVkit .cnr); bins are first segmented with circular-binary-style segmentation. Each segment gets an estimated copy number (optionally corrected for tumour purity and ploidy) and a call: deep deletion, loss, neutral, gain or amplification. With a gene table (extra_sql genes: gene, chrom, start, end) it reports per-gene copy number per sample and the share of samples gaining or losing each gene. Also returns genome-wide gain/loss frequencies in 1 Mb bins and the fraction of the genome altered per sample.
+
+| Parameter | Meaning |
+|---|---|
+| `sample` | sample column (optional when there is one sample) |
+| `chrom / start / end` | required: genomic position columns (chromosome names with or without 'chr') |
+| `log2` | required: log2 copy ratio column (seg.mean, log2) |
+| `input` | auto (default) / segments / bins. auto: bins when rows are many and short per sample |
+| `weight` | optional bin weight column (bins input), e.g. CNVkit weight |
+| `gain / loss` | log2 thresholds for gain / loss (default 0.2 / -0.2) |
+| `amp / deep_del` | log2 thresholds for amplification / deep deletion (default 0.8 / -1.0) |
+| `purity` | optional tumour purity 0-1 to correct copy-number estimates (default 1) |
+| `ploidy` | baseline ploidy (default 2) |
+| `genes` | optional list of gene names to keep from the gene table (default all; per-sample rows only when <= 500 genes) |
+| `min_bins` | minimum bins per segment when segmenting (default 5) |
+| `alpha` | significance for accepting a change point when segmenting (default 0.01) |
+| `exclude_sex_chromosomes` | leave chrX/chrY out of frequencies and fraction altered (default true) |
+
 ### `correlation`
 
 Correlation between numeric columns: Pearson (with 95% CI), Spearman or Kendall. Give x and y for one pair, or `columns` for every pair (a matrix, BH-adjusted). With `by`, correlates within each level (e.g. per gene).
@@ -72,6 +92,23 @@ Correlation between numeric columns: Pearson (with 95% CI), Spearman or Kendall.
 | `columns` | list of numeric columns (matrix mode; all pairs) |
 | `method` | pearson (default) / spearman / kendall |
 | `by` | optional: column to correlate within, e.g. gene |
+
+### `crispr_screen`
+
+Pooled CRISPR (or shRNA) screen hit calling from raw guide read counts, MAGeCK-style: median-ratio normalisation, guide log2 fold changes between two conditions (e.g. final vs initial time point, drug vs vehicle), then robust rank aggregation (alpha-RRA) of each gene's guides with permutation p-values and FDR, separately for depletion (essential / sensitising genes) and enrichment (resistance genes). Also reports screen QC per sample: reads, zero-count guides and Gini index. Input: long table of guide, gene, sample, count plus a condition column (join a sample sheet).
+
+| Parameter | Meaning |
+|---|---|
+| `guide` | required: sgRNA id column |
+| `gene` | required: gene column (controls such as NonTargeting are kept as genes) |
+| `sample` | required: sample column |
+| `count` | required: raw read count column |
+| `group` | required: condition column (e.g. timepoint or treatment) |
+| `case` | required: level of group to test (e.g. final, drug) |
+| `control` | required: reference level (e.g. initial, vehicle, plasmid) |
+| `min_count` | drop guides whose mean control count is below this (default 10) |
+| `alpha` | RRA: only guides in the top alpha fraction count towards a gene's score (default 0.25) |
+| `permutations` | null draws per guide number for RRA p-values (default 20000) |
 
 ### `differential_features`
 
@@ -134,6 +171,23 @@ Over-representation analysis (hypergeometric test, BH-adjusted) of a gene/protei
 | `fc_threshold` | absolute log2 fold-change threshold (default 0) |
 | `direction` | both (default) / up / down |
 | `min_size / max_size` | gene-set size limits after intersecting with the background (default 5 / 500) |
+
+### `hgt_islands`
+
+Horizontal gene transfer (HGT) screen for a bacterial genome or metagenome-assembled genome, by sequence composition: genes that arrived recently from another species still carry the donor's GC content and codon usage. For every protein-coding gene it computes GC%, GC at third codon positions (GC3) and the codon-usage distance from the genome's own average (Karlin's B), turns them into z-scores, flags atypical genes and merges runs of neighbouring atypical genes into candidate genomic islands (prophages, pathogenicity islands, integrative elements). Input: one row per gene with its nucleotide sequence (e.g. a Prokka/Bakta .ffn joined to its .gff) and position. Compositional methods miss old or GC-matched transfers; confirm candidates with phylogeny or by looking for integrases, transposases and tRNA sites at the edges.
+
+| Parameter | Meaning |
+|---|---|
+| `gene` | required: gene / locus tag column |
+| `sequence` | required: coding nucleotide sequence column (start to stop codon, sense strand) |
+| `start` | required: gene start position (bp) |
+| `end` | optional: gene end position |
+| `contig` | optional: contig / chromosome column (islands never span contigs) |
+| `name` | optional: gene name or product column, listed per island (helps spot integrases, transposases) |
+| `z` | z-score above which a gene is atypical (default 1.5) |
+| `min_genes` | minimum atypical genes in an island (default 4) |
+| `window` | look-ahead in genes when chaining atypical genes into an island (default 3: gaps of up to 2 typical genes) |
+| `min_length` | skip genes shorter than this many bp (default 300) |
 
 ### `pca`
 
@@ -233,6 +287,54 @@ Diagnostic/biomarker performance: ROC curve, AUC with a bootstrap 95% CI, the Yo
 | `cutoff` | optional: evaluate at this cut-off instead of Youden's |
 | `n_boot` | bootstrap resamples for the AUC CI (default 1000) |
 
+### `sc_cluster`
+
+Standard single-cell RNA-seq workflow on raw counts (scanpy): normalise to 10,000 counts per cell and log1p, pick highly variable genes, PCA, nearest-neighbour graph, Leiden clusters and a UMAP. Also finds marker genes per cluster (Wilcoxon, cluster vs rest) and, if you give known marker genes per cell type, labels each cluster with the best-matching cell type. Input is long format (cell, gene, count); filter low-quality cells and doublets in SQL first. Output: one row per cell with cluster, cell_type, UMAP_1/UMAP_2 and PC_1..PC_n (part `markers` holds the marker genes; part `cluster_scores` the marker-set scores).
+
+| Parameter | Meaning |
+|---|---|
+| `cell` | required: cell / barcode column |
+| `gene` | required: gene column |
+| `count` | required: raw UMI count column |
+| `resolution` | Leiden resolution; higher gives more clusters (default 0.5) |
+| `n_top_genes` | highly variable genes (default 2000) |
+| `n_pcs` | principal components for the neighbour graph (default 30) |
+| `n_neighbors` | neighbours per cell (default 15) |
+| `batch` | optional per-cell batch/sample column for highly-variable-gene selection |
+| `marker_sets` | optional {cell_type: [marker genes]}; each cluster gets the cell type whose markers score highest |
+| `n_markers` | marker genes reported per cluster (default 25) |
+| `seed` | random seed (default 0) |
+
+### `sc_doublets`
+
+Single-cell doublet detection with Scrublet (Wolock et al. 2019, as implemented in scanpy): simulates artificial doublets by adding random pairs of cells and scores each real cell by how many simulated doublets surround it. Input is raw counts in long format (cell, gene, count), ideally after removing low-quality cells. Returns one row per cell with doublet_score and predicted_doublet; run it per sample (give `sample`) when several 10x lanes are mixed. Only detects heterotypic doublets (two different cell types).
+
+| Parameter | Meaning |
+|---|---|
+| `cell` | required: cell / barcode column |
+| `gene` | required: gene column |
+| `count` | required: raw UMI count column |
+| `sample` | optional: run separately per sample / 10x lane |
+| `expected_rate` | expected doublet rate (default: 0.8% per 1,000 cells loaded, the 10x guide, i.e. n_cells/1000*0.008) |
+| `threshold` | optional doublet_score cut-off; default is chosen automatically from the simulated-doublet histogram |
+| `n_pcs` | principal components (default 30) |
+
+### `sc_qc`
+
+Single-cell RNA-seq quality control from raw counts in long format (cell, gene, count). Per cell: total UMIs, genes detected, % mitochondrial (genes starting MT-/mt-), % ribosomal (RPS/RPL) and % haemoglobin reads. Flags outliers with the scverse-recommended median absolute deviation (MAD) rule on log counts, log genes and % mito (computed per sample when `sample` is given), plus optional hard limits. Returns one row per cell with `qc_pass` and the reason a cell failed, ready to plot (violin/histogram/scatter) or to filter on in SQL.
+
+| Parameter | Meaning |
+|---|---|
+| `cell` | required: cell / barcode column |
+| `gene` | required: gene symbol column (mitochondrial genes must start with MT- or mt-) |
+| `count` | required: raw UMI count column (not log-normalised) |
+| `sample` | optional: sample column; thresholds are then computed per sample |
+| `nmads` | MADs from the median that count as an outlier for log counts and log genes (default 5) |
+| `mito_nmads` | MADs for % mito (default 3) |
+| `max_pct_mito` | hard upper limit on % mito (default 20; set null to use only the MAD rule) |
+| `min_genes` | hard lower limit on genes detected (default 200) |
+| `min_cells_per_gene` | report genes seen in fewer cells than this (default 3) |
+
 ### `standard_curve`
 
 Standard curve for ELISA, MSD, BCA, Bradford, AlphaLISA or qPCR absolute quantification: fit the standards (linear, log-log linear, 4PL or 5PL), back-calculate every unknown, multiply by dilution, average replicates with %CV, and flag results outside the standard range. Also reports % recovery of each standard.
@@ -279,6 +381,7 @@ Bar chart of the mean of a numeric column per group with error bars (SD, SEM or 
 | `hue` | optional: second grouping column |
 | `error` | sd / sem / ci95 (default sem) |
 | `order` | optional: list giving the order of x groups |
+| `sort` | optional: desc / asc to order the bars by their mean (ignored when order is given) |
 | `hue_order` | optional: list giving the order of hue groups |
 | `points` | overlay individual points (default true) |
 | `show_n` | add (n=...) to the group labels (default true) |
@@ -415,6 +518,26 @@ Forest plot: one row per term/subgroup/study with a point estimate and 95% CI, a
 | `reference` | reference line (default 1 if all estimates > 0 and the column looks like a ratio, else 0) |
 | `favours` | optional [left text, right text], e.g. ['Favours drug', 'Favours placebo'] |
 | `title / xlabel` | optional labels |
+
+### `genome_track`
+
+Values along the genome: copy-number profiles (bin log2 ratios as points with segments as lines), gain/loss frequency across many tumours (gains up, losses down), GC content or other per-window scores along a bacterial genome with flagged regions (genomic islands), coverage, methylation. Chromosomes are laid end to end with alternating shading, or zoom into one region. Genes or loci can be marked by name.
+
+| Parameter | Meaning |
+|---|---|
+| `y` | required: value column (log2 ratio, % gained, GC %, score) |
+| `start` | required: position (or start) column in base pairs |
+| `end` | optional: end column; with it each row is drawn as a horizontal segment (copy-number segments) |
+| `chrom` | optional: chromosome column (needed for genome-wide plots) |
+| `y2` | optional: second value drawn downwards as a mirror (e.g. pct_loss under pct_gain), as filled areas |
+| `kind` | auto (default) / points / segments / area. auto: segments with end, area with y2, else points |
+| `color` | optional: category column to colour by (e.g. call: gain/loss/neutral, or island yes/no) |
+| `region` | optional zoom, e.g. 'chr17', 'chr17:30-45' (Mb) or '4.5-4.7' (Mb, single-chromosome data) |
+| `mark` | optional list of loci to label: [{'label': 'ERBB2', 'chrom': '17', 'pos': 37850000}] |
+| `highlight` | optional list of regions to shade: [{'chrom': '1', 'start': 1e6, 'end': 2e6, 'label': '...'}] |
+| `hlines` | optional y values for dashed reference lines (default 0 for log2-like data) |
+| `ylim` | optional [low, high] |
+| `title / ylabel` | optional |
 
 ### `heatmap`
 
@@ -556,6 +679,22 @@ PCA of samples from long data (sample, feature, value), e.g. expression per samp
 | `label` | label points with sample ids (default false) |
 | `title` | optional title |
 
+### `pie`
+
+Pie or donut chart of parts of a whole: taxa in a microbiome sample, cell types in a sample, variant classes, responders vs non-responders. Shows the top-N categories and pools the rest as 'Other'. With `facet`, draws one pie per group (body site, condition, patient) in a grid with shared colours. Use `value` for abundances; without it, rows are counted.
+
+| Parameter | Meaning |
+|---|---|
+| `category` | required: slice column (taxon, cell type, class) |
+| `value` | optional: abundance column (summed per slice; default: count rows) |
+| `facet` | optional: one pie per level of this column |
+| `top_n` | slices to show before pooling the rest as 'Other' (default 8) |
+| `donut` | draw a ring instead of a full pie (default false) |
+| `labels` | percent (default) / name / both / none: what to write on the slices |
+| `min_label_pct` | don't label slices smaller than this percentage (default 3) |
+| `ncols` | pies per row with facet (default up to 4) |
+| `title` | optional |
+
 ### `pk_profile`
 
 Concentration-time profiles: mean +/- SD per dose group (or one thin line per subject with `subject`), on a linear or log y axis. Concentrations of 0 / below quantification are left off the log axis.
@@ -627,7 +766,7 @@ Scatter plot of two numeric columns, optionally coloured by group, with optional
 |---|---|
 | `x` | required: numeric column |
 | `y` | required: numeric column |
-| `hue` | optional: column to colour points by |
+| `hue` | optional: column to colour points by (a numeric column with many values gets a colour scale) |
 | `hue_order` | optional: list giving the order of hue groups |
 | `fit` | draw a linear fit (default false) |
 | `corr` | pearson / spearman / none (default spearman) |
@@ -713,6 +852,7 @@ Waterfall plot: one bar per subject sorted from largest increase to largest decr
 | `bulk-rna-seq` | Bulk RNA-seq and other count-matrix transcriptomics: normalising counts, differential expression, PCA, heatmaps, volcano/MA plots and pathway enrichment. Use when the data are gene x sample read counts, TPMs, or DESeq2/edgeR/limma results. |
 | `cheminformatics` | Compound and SAR data (SDF/SMILES files, assay exports from Benchling, CDD Vault, Dotmatics): potency by series, property distributions, chemical space, matched pairs. |
 | `clinical-trials` | Clinical trial and clinical study data (CDISC SDTM/ADaM .xpt or .sas7bdat, EDC/REDCap exports): demographics tables, efficacy endpoints, Kaplan-Meier, Cox, response rates, adverse events, subgroup forest plots, waterfall and swimmer plots. |
+| `copy-number` | Copy-number alterations (CNV/CNA) from segment files (.seg, CNVkit .cns, ASCAT, GISTIC input) or binned log2 ratios (.cnr): calling gains/losses/amplifications, per-gene copy number, genome-wide frequency plots. |
 | `crispr-screen` | Pooled CRISPR / RNAi / ORF screens (MAGeCK, BAGEL2 outputs or raw guide counts): hit calling, rank plots, screen QC. |
 | `epigenomics` | ChIP-seq, ATAC-seq, CUT&RUN and DNA methylation: peaks from BED/narrowPeak, differential binding/accessibility, methylation beta values, peak annotation summaries. |
 | `flow-cytometry` | Flow, spectral and mass cytometry (.fcs files or FlowJo exports): population frequencies, MFI comparisons, 2-D density plots with gates, marker distributions. |

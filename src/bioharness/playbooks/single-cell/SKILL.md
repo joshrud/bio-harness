@@ -16,10 +16,12 @@ description: "Single-cell and single-nucleus RNA-seq and spatial transcriptomics
 | "Marker genes per cluster" | `dotplot` template: long table of cell x gene x value with cluster joined in; pick 2-5 known markers per cluster. |
 | "How do cell-type proportions change?" | `composition` template (sample = sample or condition, category = cell_type). For a test, compute per-sample proportions in SQL and `compare_groups` across conditions (samples are the replicates, not cells). |
 | "DE between conditions within a cell type" | **Pseudobulk**: sum counts per sample x gene for that cell type in SQL, then `differential_features` (DESeq2). Never treat cells as independent replicates. |
-| "QC" | `boxplot` (kind violin) of genes_detected, UMI total, pct mito by sample; `histogram`. |
+| "QC: which cells are good?" | `run_analysis` `sc_qc` (cell, gene, count from `_expression`; sample optional): per-cell UMIs, genes, % mito, MAD outlier flags (`qc_pass`, `qc_fail_reason`). Then `boxplot` (kind violin) or `scatter` of total_counts vs pct_mito coloured by qc_pass. |
+| "Doublets?" | `run_analysis` `sc_doublets` (Scrublet via scanpy): doublet_score and predicted_doublet per cell; `histogram` of doublet_score. Run per sample (`sample`) when several 10x lanes are mixed. |
+| "Cluster / UMAP from raw counts" | `run_analysis` `sc_cluster` on counts of QC-passed cells (filter in SQL with a join to `results.<qc>`): normalise, HVGs, PCA, Leiden, UMAP, Wilcoxon markers. Give `marker_sets` ({cell type: [genes]}) to label clusters. Plot `embedding` from `results.<name>` (UMAP_1/UMAP_2, color = cluster or cell_type) and `dotplot` of markers. Resolution ~1 for 3k PBMCs; say that labels are marker-based suggestions. |
 | Spatial | `embedding` with x=spatial_x, y=spatial_y (equal aspect, y inverted). |
 
 ## Pitfalls
 - p-values from cell-level tests are wildly overconfident; use pseudobulk with samples as replicates.
-- Clustering, integration and annotation from raw matrices are upstream (scanpy, Seurat, scvi-tools, or the scMCP server). bio-harness explores and plots their outputs.
+- `sc_cluster` is a standard single-sample scanpy workflow. Batch integration (scVI, Harmony) and reference-based annotation stay upstream; ask for their `.h5ad` and plot it.
 - Seurat `.rds` isn't readable here: ask for an `.h5ad` export (SeuratDisk/sceasy) or CSVs.

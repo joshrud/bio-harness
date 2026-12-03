@@ -735,6 +735,13 @@ def main(argv: list[str] | None = None) -> int:
     client_arg(sp)
     sp.set_defaults(func=cmd_demo)
 
+    sp = sub.add_parser("tutorial", help="guided tutorials on real public data: list, set one up, or verify")
+    sp.add_argument("action", nargs="?", default="list", help="list [domain] | verify [ids...] | <tutorial id>")
+    sp.add_argument("ids", nargs="*", help=argparse.SUPPRESS)
+    sp.add_argument("--dir", help="project folder (default: tutorial-<dataset>)")
+    client_arg(sp)
+    sp.set_defaults(func=lambda a: __import__("bioharness.tutorials.cli", fromlist=["run"]).run(a))
+
     sp = sub.add_parser("model", help="choose the language model: a cloud provider or a self-hosted server")
     sp.add_argument("--dir", default=".", help="project folder (default: current)")
     sp.add_argument("--list", action="store_true", help="list common cloud providers and the key each needs")
